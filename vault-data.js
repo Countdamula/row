@@ -9338,6 +9338,92 @@
     return { marked: marked };
   }
 
+  // ═══ §RELAXATION ════════════════════════════════════════════
+  // 2026-12-03. Damian asked for a Relaxation collection made of
+  // chosen entries out of Chill, Binaural Beats and ASMR & Immersive,
+  // and for every OTHER ASMR & Immersive entry to move into Stories.
+  //
+  // Relaxation reads three NEW categories, because a category belongs
+  // to exactly one group and Chill / Binaural Beats keep their other
+  // entries under Music. Each list names records BY ID, read off the
+  // live row on the day — no title guessing — and a record is only
+  // moved if it still carries the category it was picked from, so
+  // anything re-filed by hand since is left exactly where it is.
+  //
+  // Same discipline as the two passes above: flag and backup OUTSIDE
+  // the 'vault:' prefix, no backup means no migration, the record
+  // count must not move, and an empty library is never flagged done.
+  var RELAX_PICK = {
+    'Lo-Fi & Chill': { from: 'Chill', ids: [
+      'ei_ms1a1sdm_1fvqxf', // Chill Rap • 420 Vibes (Hazy Tunes, Stoner SlowKush)
+      'ei_ms1a2nd5_sdrzxq', // Bee and Puppycat
+      'ei_ms1a339f_7yk6xq', // ambient music.
+      'ei_ms1a3pgi_hs3ksi', // Lo-Fi Rainy Sad Nights
+      'ei_ms1a5vte_py53j7', // Late Night Vibes
+      'ei_ms1a7pm0_5zbmc4', // 2hour Night Lo-fi Playlist
+      'ei_ms1a85nc_koeqnm', // Best Chillout Music
+      'ei_ms1a8r9l_93517s', 'ei_ms1a91ir_0upi9y',
+      'ei_ms1a9cqh_l7y9dw', 'ei_ms1a9o6o_flrfng', // Ambient Nightscapes
+      'v_mvl4etgv_2lem96', 'v_mvl4ffu1_0zrtgs', 'v_mvl4fshu_5bg3mr' // Nerd Odyssey Radio
+    ] },
+    'Sound Therapy': { from: 'Binaural Beats', ids: [
+      'ei_ms1ae2s8_vi3eze', 'ei_ms1aeg9o_xtus0g', 'ei_ms1aenm5_uaxnd6',
+      'ei_ms1aexnv_lmcx6x', 'ei_ms1af6w1_b1qtlo', 'ei_ms1afi4w_hq5spx',
+      'ei_ms1acrbn_zjmv4g', // Sound Energy Alchemist
+      'ei_ms1afrc8_614tdk', 'ei_ms1afyca_5kmzgu' // vl.vladimirovaa
+    ] },
+    'Relaxing ASMR': { from: 'ASMR & Immersive Experience', ids: [
+      'ei_mse6t2ln_z8hw49', 'ei_mse6ufeo_1cpwfd', 'ei_mse6vapj_ioishb',
+      'ei_mse6wlju_f5ecn4', // Hypnotic Dreams ASMR
+      'ei_mse6xdnf_lcykw4', 'ei_mse6xuvv_c1gk9n', 'ei_mse6yicw_9qxc2e', // ASMR Bakery
+      'ei_mse73e87_5ku9us' // asmr zeitgeist
+    ] }
+  };
+  var RELAX_REST_FROM = 'ASMR & Immersive Experience', RELAX_REST_TO = 'Stories';
+  var RELAX_FLAG = 'vaultrelax:v1';
+  var RELAX_BAK = 'bak:vault:relax:v1';
+
+  function relaxTarget(x) {
+    for (var cat in RELAX_PICK) {
+      var p = RELAX_PICK[cat];
+      if (p.ids.indexOf(x.id) >= 0) return x.category === p.from ? cat : null;
+    }
+    return x.category === RELAX_REST_FROM ? RELAX_REST_TO : null;
+  }
+
+  function relaxV1() {
+    if (storeGet(RELAX_FLAG)) return null;
+    var snapshot = {}, before = 0, hits = 0;
+    SHELVES.forEach(function (shelf) {
+      var arr = list(shelf);
+      snapshot[shelf] = arr;
+      before += arr.length;
+      arr.forEach(function (x) { if (relaxTarget(x)) hits++; });
+    });
+    if (!before) return null;
+    if (!hits) { storeSet(RELAX_FLAG, { at: Date.now(), moved: 0 }); return { moved: 0 }; }
+    if (!storeSet(RELAX_BAK, { at: Date.now(), shelves: snapshot })) return null;
+
+    var moved = 0;
+    SHELVES.forEach(function (shelf) {
+      var arr = snapshot[shelf];
+      var hit = false;
+      var next = arr.map(function (x) {
+        var to = relaxTarget(x);
+        if (!to) return x;
+        hit = true; moved++;
+        return Object.assign({}, x, { category: to, updatedAt: Date.now() });
+      });
+      if (hit && next.length === arr.length) replaceAll(shelf, next);
+    });
+
+    var now = 0;
+    SHELVES.forEach(function (shelf) { now += list(shelf).length; });
+    if (now !== before) return { error: 'count changed', before: before, after: now };
+    storeSet(RELAX_FLAG, { at: Date.now(), moved: moved });
+    return { moved: moved, records: now };
+  }
+
   function seedShelf(shelf) {
     var incoming = SEED[shelf] || [];
     if (!incoming.length) return 0;
@@ -9414,6 +9500,8 @@
     categoriesBackup: categoriesBackup,
     isLiveSignal: isLiveSignal,
     markLiveV1: markLiveV1,
+    relaxV1: relaxV1,
+    RELAX_PICK: RELAX_PICK,
     seedNow: seedNow,
     maybeSeedAfterSyncAttempt: maybeSeedAfterSyncAttempt,
   };

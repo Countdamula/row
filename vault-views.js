@@ -62,6 +62,10 @@
       tint: '#a9764c', verb: 'Watch', reads: ['Stories'] },
     { key: 'podcasts', label: 'Podcasts', noun: 'Featured series', sigil: 'sg-wave',
       tint: '#c3c6c6', verb: 'Listen', reads: ['Podcasts'] },
+    // 2026-12-03: chosen Chill, Binaural and ASMR entries, as three
+    // categories of their own — see vault-data.js §RELAXATION.
+    { key: 'relax', label: 'Relaxation', noun: 'Featured', sigil: 'sg-lotus',
+      tint: '#5eead4', verb: 'Play', reads: ['Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR'] },
     { key: 'asmr', label: 'ASMR & Immersive', noun: 'Featured', sigil: 'sg-flame',
       tint: '#b8796a', verb: 'Listen', reads: ['ASMR & Immersive Experience'] },
     { key: 'music', label: 'Music', noun: 'Featured record', sigil: 'sg-moon',
@@ -127,6 +131,9 @@
     'Stories': 'creepypasta',
     'Podcasts': 'podcasts',
     'ASMR & Immersive Experience': 'immersive',
+    'Lo-Fi & Chill': 'playlists',
+    'Sound Therapy': 'playlists',
+    'Relaxing ASMR': 'immersive',
     'Chill': 'playlists',
     'Binaural Beats': 'playlists',
     'Dark / Gothic / Horror / Romance': 'playlists',
@@ -211,8 +218,8 @@
   // chose rather than alphabetically. Anything not named here
   // ranks last and sorts alphabetically among its own kind.
   var CAT_ORDER = [
-    'Stories', 'Podcasts', 'ASMR & Immersive Experience',
-    'Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
+    'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
+    'ASMR & Immersive Experience', 'Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
     'EDM / Electronic', 'Fantasy',
     'Gaming', 'Scary Videos', 'Vlog-Like', 'Favorite Videos & Episodes'
   ];
@@ -248,7 +255,7 @@
       fav: v.favorite === true, queued: v.queued === true, live: v.live === true,
       cat: catName(v.category || 'Uncategorised'), desc: v.description || '',
       opened: v.lastOpenedAt || 0, opens: v.openCount || 0, made: v.createdAt || 0,
-      hero: v.hero || '',
+      hero: v.hero || '', updated: v.updatedAt || 0,
       // 'auto' — and ABSENT, which is all four hundred and eight
       // records that came in with the seed — means classifyKind()
       // reads it off the shelf and the link instead.
@@ -426,104 +433,11 @@
 
   function eyebrow(text) { return '<p class="hd-eyebrow">' + esc(text) + '</p>'; }
 
-  // ── §THE HERO ──────────────────────────────────────────────
-  // ONE component, on EVERY view including the home page. The
-  // home page had a second, asymmetric hero of its own until
-  // 2026-09-03; two heroes on one site is one too many, and the
-  // thing that made the home one worth keeping — the featured
-  // item — survives here as the card.
-  //
-  // Its anatomy is read frame by frame off
-  // Downloads/cb92e312e4b74cf8d1acc513866185e1.mp4:
-  //
-  //     ┌───────────────────────────────────────────────┐
-  //     │              ( floating pill nav )            │  ← chrome, in vault.html
-  //     │  HEADLINE                        ┌──────────┐ │
-  //     │  three ragged lines              │ the card │ │
-  //     │                                  └──────────┘ │
-  //     │                                               │
-  //     │  the copy                        ( chips )    │
-  //     └───────────────────────────────────────────────┘
-  //
-  // FULL-BLEED, AND STILL NO BOUNDARIES — more so than before.
-  // The plate now runs to all four edges of the viewport instead
-  // of being vignetted into the ground, which is the strongest
-  // possible answer to "no boundaries": there is no edge to see
-  // because the picture never stops before the screen does. Only
-  // the bottom keeps a fade, and only so the band beneath joins
-  // without a line.
-  //
-  // The artwork is one file for every page. It is the same room
-  // the studio has always opened on, and using it everywhere is
-  // what makes six views read as one house.
-  function pageHero(o) {
-    var feat = o.card === null ? null : (o.card || featuredCard());
-    return '<header class="hd-phero" data-parallax>' +
-      '<div class="hd-phero__art" aria-hidden="true">' +
-        '<img class="hd-phero__img" src="images_by_admin/vault/hero-house.jpg" alt="" ' +
-          'width="736" height="1308" fetchpriority="high" decoding="async">' +
-        '<span class="hd-phero__glow"></span>' +
-        '<span class="hd-phero__veil"></span>' +
-      '</div>' +
-
-      '<div class="hd-phero__in">' +
-        '<div class="hd-phero__say">' +
-          (o.back ? '<a class="hd-phero__back" href="' + attr(o.back.href) + '">' +
-            esc(o.back.label) + '</a>' : '') +
-          (o.eyebrow ? '<p class="hd-phero__e">' + esc(o.eyebrow) + '</p>' : '') +
-          '<h1 class="hd-phero__t">' + esc(o.title) + '</h1>' +
-        '</div>' +
-
-        (feat ? heroCard(feat) : '') +
-
-        (o.caption ? '<p class="hd-phero__c">' + U().escLines(o.caption) + '</p>' : '') +
-        // A full-viewport hero hides the whole page, so it has to say
-        // there is one. The chips are the real way in; this is just
-        // the acknowledgement that the picture is not the end.
-        '<span class="hd-phero__scroll" aria-hidden="true"><i></i>Scroll</span>' +
-        heroChips() +
-      '</div>' +
-      '<span class="hd-phero__rule" aria-hidden="true"></span>' +
-    '</header>';
-  }
-
-  // The floating card at the hero's top right. It is the FEATURED
-  // item — the one piece of the old home hero worth carrying over
-  // — so every page opens on something real out of the collection
-  // rather than on decoration. "Feature this" in any detail sheet
-  // is still the whole editing surface for it.
-  function heroCard(d) {
-    var t = shelfOf(d.tab);
-    return '<button type="button" class="hd-hcard" data-act="open" ' +
-        'data-shelf="' + attr(d.shelf) + '" data-id="' + attr(d.id) + '" ' +
-        'data-url="' + attr(d.url) + '">' +
-      '<span class="hd-hcard__art">' +
-        (d.cover
-          ? '<img src="' + attr(d.cover) + '" alt="" loading="lazy" decoding="async">'
-          : '<span class="hd-hcard__none" style="color:' + t.tint + '">' + sig(t.sigil, 22) + '</span>') +
-      '</span>' +
-      '<span class="hd-hcard__in">' +
-        '<span class="hd-hcard__e">' + esc(t.noun) + '</span>' +
-        '<span class="hd-hcard__t">' + esc(d.title) + '</span>' +
-        '<span class="hd-hcard__go">' + t.verb + ' it &#8594;</span>' +
-      '</span>' +
-    '</button>';
-  }
-
-  // The chips at the hero's bottom right. In the reference they
-  // are decoration; here they are the shelves, which is the one
-  // thing a full-viewport hero owes the reader — a way into the
-  // library that does not require scrolling past the picture
-  // first.
-  function heroChips() {
-    var counts = catCounts();
-    return '<nav class="hd-chips" aria-label="Categories">' +
-      LIVE().map(function (t) {
-        return '<a class="hd-chip2" href="#/archive/' + t.key + '">' +
-          sig(t.sigil, 11) + esc(t.label) + '<i>' + countOfGroup(t, counts) + '</i></a>';
-      }).join('') +
-    '</nav>';
-  }
+  // ── §THE HERO ──────────────────────────────────────────
+  // The photographic full-viewport hero, its featured-item card and
+  // its chips were retired on 2026-12-03 for the drawn neon hero —
+  // see neonHero() in §THE PAGES. pageHero() survives there under its
+  // old name, because the About page still calls it.
 
   function arrow(label) {
     return '<span class="hd-arrow">' + (label ? esc(label) + ' ' : '') +
@@ -533,88 +447,177 @@
   }
 
   // ── §THE CARD ──────────────────────────────────────────────
-  // ONE component, one shape.
+  // ONE component, one shape — and there must never be a second.
   //
-  // Built as a STRING and wired by delegation. Four hundred cards
-  // at once is four hundred nodes' worth of listeners otherwise,
-  // and that is the difference between a page that paints and a
-  // page that stutters.
-  // 2026-10-23: THE CARD IS A DATABASE CARD NOW, after
-  // Pictures/Screenshots/Screenshot 2026-10-23 072643.png — the
-  // Obsidian gallery view Damian reads his media in. Cover on top,
-  // then the properties stacked one per line: the group's mark and
-  // the title, the description, the category as a tinted pill, the
-  // length, the link (host plus a squeezed tail), the rating as a
-  // pill of stars. Any property the record does not carry is left
-  // out rather than drawn empty.
+  // 2026-12-03: THE NEON CARD, after Damian's reference
+  // (Pictures/Screenshots/Screenshot 2026-12-03 190437.png). The
+  // cover fills the tile; over it, top-left, a BADGE saying what
+  // kind of thing this is, and top-right a FORMAT corner where the
+  // reference has a duration — none of the 426 records carries a
+  // length, so the corner says Playlist / Video / Live instead of
+  // printing an empty clock. Under the title: who made it and what
+  // it is about. Along the foot, where the reference has playback
+  // progress, a glowing RATING bar — drawn only when rated, because
+  // an empty bar would claim something nobody measured.
   //
-  // Same hit button, same three chips, same data-act / data-shelf /
-  // data-id on every one of them, so not one handler in
-  // vault-app.js had to change. `shape` is still accepted and
-  // ignored: there is one shape now.
+  // Both corners AUTOFILL. On a page made of several categories
+  // (the Library, Music, Relaxation, Favorites, Live) the badge is
+  // the record's own category; on a one-category page that would
+  // just repeat the page's title, so it is the strongest TAG
+  // instead (vault-tags.js) — Halo, Among Us, Horror, Roleplay.
   //
-  // .hd-card--vt, NOT .hd-card--grid. The Larder and the Resource
-  // Studio draw .hd-card--grid off the same shared stylesheet, so
-  // this look lives on a modifier only this studio emits.
-  function card(d, i) {
+  // Same hit button, same three controls, same data-act /
+  // data-shelf / data-id on each, so every action in vault-app.js
+  // works on it unchanged. The star is drawn as a heart, as in the
+  // reference; the record field is still `favorite`.
+  var SHORT_CAT = {
+    'Dark / Gothic / Horror / Romance': 'Dark & Gothic', 'EDM / Electronic': 'EDM',
+    'Binaural Beats': 'Binaural', 'Favorite Videos & Episodes': 'Favorite',
+    'ASMR & Immersive Experience': 'ASMR', 'Relaxing ASMR': 'ASMR', 'Lo-Fi & Chill': 'Lo-Fi',
+    'Scary Videos': 'Scary', 'Vlog-Like': 'Vlog', 'Podcasts': 'Podcast'
+  };
+  var shortCat = function (c) { return SHORT_CAT[c] || c; };
+
+  // Each category's icon and neon tone — the badge's look.
+  var CAT_LOOK = {
+    'Stories': ['ti-book', 'magenta'], 'Podcasts': ['ti-mic', 'violet'],
+    'Lo-Fi & Chill': ['ti-vinyl', 'violet'], 'Sound Therapy': ['ti-rings', 'teal'],
+    'Relaxing ASMR': ['ti-whisper', 'teal'], 'ASMR & Immersive Experience': ['ti-whisper', 'teal'],
+    'Chill': ['ti-moon', 'indigo'], 'Binaural Beats': ['ti-rings', 'teal'],
+    'Dark / Gothic / Horror / Romance': ['ti-eye', 'magenta'], 'EDM / Electronic': ['ti-bolt', 'violet'],
+    'Fantasy': ['ti-castle', 'teal'], 'Gaming': ['ti-pad', 'teal'], 'Scary Videos': ['ti-eye', 'magenta'],
+    'Vlog-Like': ['ti-camera', 'teal'], 'Favorite Videos & Episodes': ['ti-heart', 'magenta']
+  };
+  var catLook = function (c) { return CAT_LOOK[c] || ['ti-stack', 'indigo']; };
+
+  // A collection's mark in the sidebar and on the hero.
+  var GROUP_ICON = {
+    stories: 'ti-book', podcasts: 'ti-mic', relax: 'sg-lotus', asmr: 'ti-whisper',
+    music: 'ti-note', gaming: 'ti-pad', scary: 'ti-eye', vlogs: 'ti-camera',
+    episodes: 'ti-heart', unfiled: 'ti-stack'
+  };
+  var groupIcon = function (k) { return GROUP_ICON[k] || 'ti-stack'; };
+
+  // A tag that only repeats the page it is on says nothing there.
+  var PAGE_SKIP = {
+    gaming: { gaming: 1 }, podcasts: { podcast: 1 }, vlogs: { vlog: 1 },
+    scary: { horror: 1 }, stories: {}, episodes: {}
+  };
+
+  // WHAT SHAPE OF THING the link is — the card's top-right corner,
+  // and the tab row on a one-category page. Read off the link, the
+  // way classifyKind() is, but without its shelf shortcut: that
+  // answers "is this a collection" for the Favourites split, and
+  // called every Music video a playlist.
+  var FMT = {
+    live: ['Live', 'Live'], game: ['Game', 'Games'], video: ['Video', 'Videos'],
+    playlist: ['Playlist', 'Playlists'], channel: ['Channel', 'Channels'],
+    track: ['Track', 'Tracks'], link: ['Link', 'Links']
+  };
+  var FMT_ORDER = ['video', 'playlist', 'channel', 'track', 'live', 'game', 'link'];
+  function fmtOf(d) {
+    if (d.live) return 'live';
+    if (d.shelf === 'games') return 'game';
+    if (d.kind === 'single') return 'video';
+    if (d.kind === 'collection') return 'playlist';
+    var u = String(d.url || ''), host, path, qs;
+    if (!u) return 'link';
+    try {
+      var url = new URL(u);
+      host = url.hostname.replace(/^(www|m)\./, '').toLowerCase();
+      path = url.pathname.toLowerCase();
+      qs = url.searchParams;
+    } catch (e) { return 'link'; }
+    if (host === 'youtu.be') return 'video';
+    if (/(^|\.)youtube\.com$/.test(host)) {
+      if (/^\/(shorts|embed|live)\//.test(path) || qs.get('v')) return 'video';
+      if (/^\/playlist/.test(path) || qs.get('list')) return 'playlist';
+      return 'channel';
+    }
+    if (/spotify\.com$/.test(host)) return /^\/(track|episode)\//.test(path) ? 'track' : 'playlist';
+    if (/soundcloud\.com$/.test(host)) return /\/sets\//.test(path) ? 'playlist' : 'track';
+    return 'link';
+  }
+
+  // Is this card on a page made of ONE category?
+  var singleCatPage = function (page) {
+    return !!page && page.kind === 'group' && page.group.reads.length === 1;
+  };
+
+  function badgeOf(d, page) {
+    if (!singleCatPage(page)) {
+      var look = catLook(d.cat);
+      return { label: shortCat(d.cat), icon: look[0], tone: look[1] };
+    }
+    var t = global.HDTags.topTag(d, PAGE_SKIP[page.key]);
+    if (t) return { label: t.label, icon: 'ti-' + t.icon, tone: t.tone };
+    var f = fmtOf(d);
+    return { label: FMT[f][0], icon: catLook(d.cat)[0], tone: catLook(d.cat)[1] };
+  }
+
+  // "Creator • what it is about", skipping whatever the badge said.
+  function subOf(d, badge, page) {
+    var skip = Object.assign({ live: 1 }, (page && PAGE_SKIP[page.key]) || {});
+    var tags = global.HDTags.tagsOf(d), tag = '';
+    for (var i = 0; i < tags.length; i++) {
+      var t = global.HDTags.BY_KEY[tags[i]];
+      if (!skip[tags[i]] && t && t.label !== badge.label) { tag = t.label; break; }
+    }
+    if (!tag && singleCatPage(page) === false && d.cat && shortCat(d.cat) !== badge.label) tag = shortCat(d.cat);
+    return [d.creator, tag].filter(Boolean);
+  }
+
+  function use(id, sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<use href="#' + id + '"></use></svg>';
+  }
+
+  function card(d, i, page) {
     var t = shelfOf(d.tab);
+    var badge = badgeOf(d, page);
+    var fmt = fmtOf(d);
+    var sub = subOf(d, badge, page);
+    var stars = Math.max(0, Math.min(5, Math.round(d.rating)));
+    var tick = 'M3.6 8.4 6.5 11.3 12.4 5.2', plus = 'M8 3.6v8.8M3.6 8h8.8';
     // THE COVER, NOT THE BIG ART: a ~300px tile never upscales the
     // 480x360 hqdefault, and maxresdefault sometimes answers a
     // missing video with a grey placeholder and a 200.
     var art = d.cover
-      ? '<img class="hd-card__img" src="' + attr(d.cover) + '" alt="" loading="lazy" decoding="async">'
-      : '<span class="hd-card__none" style="color:' + t.tint + '">' + sig(t.sigil, 42) + '</span>';
-
-    // The description line, and when there is none the creator
-    // takes its place rather than leaving a gap under the title.
-    var say = d.desc || d.creator;
-    var facts = [d.desc ? d.creator : '', d.len].filter(Boolean);
-    var u = urlParts(d.url);
-    var stars = Math.max(0, Math.min(5, Math.round(d.rating)));
-    var tick = 'M3.6 8.4 6.5 11.3 12.4 5.2', plus = 'M8 3.6v8.8M3.6 8h8.8';
+      ? '<img class="ms-card__img" src="' + attr(d.cover) + '" alt="" loading="lazy" decoding="async">'
+      : global.HDArt.mini(d.tab, t.sigil);
+    var ids = ' data-shelf="' + attr(d.shelf) + '" data-id="' + attr(d.id) + '"';
 
     // The stagger is capped: 160 x 26ms is a four-second wait.
-    return '<article class="hd-card hd-card--vt ' + U().rvlClass() + '"' +
-        U().rvlStyle(Math.min(i, 11)) + '>' +
-      '<button type="button" class="hd-card__hit" data-act="open" data-shelf="' + attr(d.shelf) +
-        '" data-id="' + attr(d.id) + '" data-url="' + attr(d.url) + '">' +
-        '<span class="hd-card__art">' + art +
-          (d.live ? '<span class="hd-card__live"><i aria-hidden="true"></i>Live</span>' : '') +
-        '</span>' +
-        '<span class="hd-card__body">' +
-          '<span class="hd-card__head">' +
-            '<span class="hd-card__ico" style="color:' + t.tint + '">' + sig(t.sigil, 15) + '</span>' +
-            '<span class="hd-card__title">' + esc(d.title) + '</span>' +
+    return '<article class="ms-card ' + U().rvlClass() + '"' + U().rvlStyle(Math.min(i, 11)) + '>' +
+      '<button type="button" class="ms-card__hit" data-act="open"' + ids + ' data-url="' + attr(d.url) + '"' +
+        ' aria-label="' + attr(t.verb + ': ' + d.title) + '">' +
+        '<span class="ms-card__art">' + art + '</span>' +
+        '<span class="ms-card__badge" data-tone="' + badge.tone + '">' + use(badge.icon, 13) +
+          esc(badge.label) + '</span>' +
+        '<span class="ms-card__fmt' + (fmt === 'live' ? ' is-live' : '') + '">' +
+          (fmt === 'live' ? '<i aria-hidden="true"></i>' : '') + FMT[fmt][0] + '</span>' +
+        '<span class="ms-card__foot">' +
+          '<span class="ms-card__play" aria-hidden="true">' + use('ti-play', 14) + '</span>' +
+          '<span class="ms-card__words">' +
+            '<span class="ms-card__t">' + esc(d.title) + '</span>' +
+            (sub.length ? '<span class="ms-card__s">' + sub.map(esc).join('<i aria-hidden="true">•</i>') + '</span>' : '') +
           '</span>' +
-          (say ? '<span class="hd-card__desc">' + esc(say) + '</span>' : '') +
-          '<span class="hd-card__pill" style="--tint:' + t.tint + '">' + esc(d.cat) + '</span>' +
-          facts.map(function (f) { return '<span class="hd-card__fact">' + esc(f) + '</span>'; }).join('') +
-          (u ? '<span class="hd-card__url">' + esc(u.host) + '<i>' + esc(u.rest) + '</i></span>' : '') +
-          (stars
-            ? '<span class="hd-card__stars" role="img" aria-label="Rated ' + stars + ' of 5">' +
-              '★'.repeat(stars) + '</span>'
-            : '') +
         '</span>' +
+        (stars ? '<span class="ms-card__bar" role="img" aria-label="Rated ' + stars + ' of 5" ' +
+          'style="--r:' + (stars / 5) + '"></span>' : '') +
       '</button>' +
-      '<span class="hd-card__acts">' +
-        '<button type="button" class="hd-chip' + (d.fav ? ' is-on' : '') + '" data-act="star"' +
-          ' data-shelf="' + attr(d.shelf) + '" data-id="' + attr(d.id) + '"' +
-          ' aria-pressed="' + (d.fav ? 'true' : 'false') + '"' +
-          ' aria-label="' + (d.fav ? 'Remove from favourites' : 'Add to favourites') + '">' +
-          (d.fav ? '★' : '☆') + '</button>' +
-        '<button type="button" class="hd-chip' + (d.queued ? ' is-on' : '') + '" data-act="queue"' +
-          ' data-shelf="' + attr(d.shelf) + '" data-id="' + attr(d.id) + '"' +
-          ' aria-pressed="' + (d.queued ? 'true' : 'false') + '"' +
-          ' aria-label="' + (d.queued ? 'Take out of Tonight' : 'Add to Tonight') + '">' +
-          '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
-          'stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="' +
-          (d.queued ? tick : plus) + '"></path></svg></button>' +
-        '<button type="button" class="hd-chip" data-act="info" data-shelf="' + attr(d.shelf) +
-          '" data-id="' + attr(d.id) + '" aria-label="Details about ' + attr(d.title) + '">' +
-          '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
-          'stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2">' +
-          '</circle><path d="M8 7.3v4"></path><circle cx="8" cy="4.9" r=".75" fill="currentColor" ' +
-          'stroke="none"></circle></svg></button>' +
+      '<span class="ms-card__acts">' +
+        '<button type="button" class="ms-act' + (d.fav ? ' is-on' : '') + '" data-act="star"' + ids +
+          ' aria-pressed="' + d.fav + '" aria-label="' + (d.fav ? 'Remove from favourites' : 'Add to favourites') + '">' +
+          '<svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.4" ' +
+          'stroke-linejoin="round" aria-hidden="true"><use href="#ti-heart"></use></svg></button>' +
+        '<button type="button" class="ms-act' + (d.queued ? ' is-on' : '') + '" data-act="queue"' + ids +
+          ' aria-pressed="' + d.queued + '" aria-label="' + (d.queued ? 'Take out of Tonight' : 'Add to Tonight') + '">' +
+          '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+          'stroke-linecap="round" aria-hidden="true"><path d="' + (d.queued ? tick : plus) + '"></path></svg></button>' +
+        '<button type="button" class="ms-act" data-act="info"' + ids +
+          ' aria-label="Details about ' + attr(d.title) + '">' + use('ti-info', 15) + '</button>' +
       '</span>' +
     '</article>';
   }
@@ -650,13 +653,13 @@
   // that shelf, so the home page illustrates itself out of the
   // collection instead of out of an assets folder.
   function wayTile(t, counts) {
-    var pool = [];
-    t.reads.forEach(function (sh) {
-      global.Vault.list(sh).forEach(function (v) { pool.push(toCard(v, sh, t.key)); });
-    });
+    // `reads` names CATEGORIES since 2026-10-18, not storage shelves,
+    // so the pool is every card in the group — reading the names as
+    // shelves found nothing, and every tile drew an empty frame.
+    var pool = allCards().filter(function (d) { return t.reads.indexOf(d.cat) >= 0; });
     var pick = byProminence(pool.filter(function (d) { return d.cover; }))[0];
-    var n = t.reads.reduce(function (a, sh) { return a + (counts[sh] || 0); }, 0);
-    return '<a class="hd-way" href="#/archive/' + t.key + '">' +
+    var n = countOfGroup(t, counts);
+    return '<a class="hd-way" href="#/c/' + t.key + '">' +
       '<span class="hd-way__art" aria-hidden="true">' +
         (pick ? artImg(pick, 'hd-way__img', false)
               : '<span class="hd-card__none" style="color:' + t.tint + '">' + sig(t.sigil, 34) + '</span>') +
@@ -772,330 +775,319 @@
       (o.label ? groupHead(o.label, items.length) : '') +
       (items.length || o.lead
         ? '<div class="hd-grid">' + (o.lead || '') +
-            items.map(function (d, i) { return card(d, i, 'grid'); }).join('') +
+            items.map(function (d, i) { return card(d, i, o.page); }).join('') +
           '</div>'
         : '') +
     '</section>';
   }
 
   // =============================================================
-  // §THE MAIN PAGE — #/
+  // §THE PAGES — #/, #/c/<collection>, #/favourites, #/live
   // =============================================================
-  // 2026-10-23: THREE PAGES — Main, Capture, About. The Archive,
-  // Favourites, Collections and Games were four destinations
-  // showing one library four ways; they are now one page, built
-  // after Damian's Notion reference
-  // (Downloads/2cdc851a678393f51580474a42d2d80d.jpg):
+  // 2026-12-03: THE NEON LIBRARY, after Damian's reference
+  // (Downloads/50e55caf-7d18-4882-b762-64a3147cee00.png). Main's
+  // three stacked sections — Favorites, Live Streams, the Media
+  // Library — became PAGES, each reached from the sidebar, and
+  // every one of them is the same template:
   //
-  //     the hero                    unchanged, as on every view
-  //     the dashboard callout       a link to every game
-  //     Favorites                   collapsible, by category
-  //     Live Streams                collapsible, by category
-  //     Media Library               the old Archive: tabs, search,
-  //                                 sort, Surprise me
+  //     the hero          drawn night, title, "A • B • C", a line
+  //     the pill row      glowing tags, AUTOFILLED from the page
+  //     the tab row       counted; collections, kinds or formats
+  //     the toolbar       sort, surprise, grid / list
+  //     the grid          one card component
   //
-  // WHICH SECTIONS A RECORD SHOWS IN — inSection() is the whole rule.
-  // Until later on 2026-10-23 every record was in exactly one; then
-  // Damian asked for his favourites in the Media Library as well, so
-  // a starred record that is not live and not Favorite Videos &
-  // Episodes now shows TWICE: in Favorites and in the library. A live
-  // record is still only in Live Streams (see sectionOf for why Live
-  // wins), and nothing can fall between the three.
+  // NOTHING ON IT IS DECLARED PER PAGE. The pills are the tags that
+  // actually occur there (vault-tags.js); the tabs are whatever the
+  // page is made of — its categories when it has several (Music,
+  // Relaxation), the collections on a mixed page (the Library,
+  // Favorites, Live), and otherwise the link formats (Videos,
+  // Playlists, Channels). A row with only one choice is not drawn.
   //
-  // "Favorite Videos & Episodes" is not a library tab any more; it
-  // is a heading inside Favorites, ALL of it, starred or not —
-  // otherwise its unstarred records would have had no place on the
-  // page at all. The category itself is untouched and still offered
-  // by the composer and Capture.
-  //
-  // Collections, the Favourites page and their helpers are deleted.
-  // Every hash that reached them still lands here — see parseHash.
+  // Each record is on every page it qualifies for. The 2026-10-23
+  // "live wins" rule existed so Main's three sections never showed a
+  // card twice; on separate pages a stream is IN its collection and
+  // ALSO on Live. Favorites keeps its own rule: starred, or anything
+  // in Favorite Videos & Episodes.
   var FAV_CAT = 'Favorite Videos & Episodes';
 
-  // LIVE WINS. Until 2026-10-23 (same day) Favorites came first, and
-  // that made the Live switch look broken: about two hundred records
-  // are starred or Favorite Videos & Episodes, so switching Live on
-  // for any of them saved the flag and left the card exactly where
-  // it was — and Capture files an unrecognised link under Favorite
-  // Videos & Episodes, so a freshly captured stream vanished into
-  // Favorites too. A stream belongs with the streams, starred or not;
-  // the star still shows on its card.
-  function sectionOf(d) {
-    if (d.live) return 'live';
-    if (d.fav || d.cat === FAV_CAT) return 'fav';
-    return 'lib';
-  }
-
-  // The membership test the three pools actually use. sectionOf()
-  // still answers "where does this record mainly belong"; this
-  // answers "is it in this section", and for a starred record the
-  // library says yes as well as Favorites.
-  function inSection(d, section) {
-    if (section === 'live') return d.live;
-    if (d.live) return false;
-    if (section === 'fav') return d.fav || d.cat === FAV_CAT;
-    if (section === 'lib') return d.cat !== FAV_CAT;
-    return false;
-  }
-
-  // The library's tabs: every group but the one that moved into
-  // Favorites wholesale.
-  var LIB = function () {
-    return LIVE().filter(function (g) { return g.key !== 'episodes'; });
+  var LINES = {
+    relax: 'Lo-fi, sound baths and soft triggers — for winding down, focusing, or falling asleep.',
+    stories: 'Creepypasta, true crime, compilations and the roleplays you keep coming back to.',
+    podcasts: 'Conversations about the craft, the business and everything in between.',
+    asmr: 'Everything that was here moved on 3 December 2026 — the calm into Relaxation, the roleplays into Stories.',
+    music: 'Every playlist you keep, from gothic romance to festival sets.',
+    gaming: 'The channels, runs and lobbies worth watching again.',
+    scary: 'The footage that keeps the lights on.',
+    vlogs: 'Overnights, road trips and other people’s lives.',
+    episodes: 'The single videos and episodes worth keeping.',
+    unfiled: 'Entries whose category no collection claims yet.',
+    fav: 'Everything you’ve hearted, plus every favourite video and episode.',
+    live: 'Streams that are always on — radio, lofi and late-night broadcasts.'
   };
 
-  // ── §A SECTION, CUT BY CATEGORY ────────────────────────────
-  // The groups in their own order, one heading each. Music is the
-  // one group of several categories, and it is split into them —
-  // "Music · Chill" — because "separated by categories" is what was
-  // asked, and five kinds of music under one head is a wall.
-  //
-  // Used by Favorites only (Live Streams is one flat grid), and every
-  // group FOLDS — see foldGroup().
-  function byCategory(items, state) {
-    var out = '';
-    LIVE().forEach(function (g) {
-      var mine = items.filter(function (d) { return d.tab === g.key; });
-      if (!mine.length) return;
-      if (g.reads.length > 1) {
-        g.reads.forEach(function (c) {
-          var one = mine.filter(function (d) { return d.cat === c; });
-          if (one.length) out += foldGroup(one, g.label + ' · ' + c, state);
-        });
-      } else {
-        out += foldGroup(mine, g.label, state);
-      }
-    });
-    return out;
-  }
-
-  // ── §A GROUP THAT FOLDS ────────────────────────────────────
-  // Favorites holds ~190 cards under a dozen heads, and Damian asked
-  // to get to one group fast. So each group is a <details>, FOLDED by
-  // default: Favorites opens as a short index of heads with counts.
-  // Open/closed is remembered per device under `vaultlocal:open:fav:`
-  // — outside the synced prefix — and only an explicit '1' is open.
-  //
-  // A running search opens every group, or a match could sit inside a
-  // folded one and look like nothing matched. Those are marked
-  // data-forced so vault-app.js does not remember them as opened.
-  function foldGroup(items, label, state) {
-    var key = 'fav:' + label;
-    var forced = !!(state && String(state.q || '').trim());
-    var open = forced;
-    if (!forced) {
-      try { open = localStorage.getItem('vaultlocal:open:' + key) === '1'; } catch (e) {}
+  function pageOf(state) {
+    if (state.route === 'fav') return { key: 'fav', kind: 'fav', title: 'Favorites', icon: 'ti-heart' };
+    if (state.route === 'live') return { key: 'live', kind: 'live', title: 'Live Streams', icon: 'ti-radio' };
+    if (state.route === 'group') {
+      var g = shelfOf(state.page);
+      return { key: g.key, kind: 'group', group: g, title: g.label, icon: groupIcon(g.key) };
     }
-    return '<details class="hd-group hd-fold" data-fold="' + attr(key) + '"' +
-        (forced ? ' data-forced="1"' : '') + (open ? ' open' : '') + '>' +
-      '<summary class="hd-ghead hd-fold__head">' +
-        '<h3 class="hd-eyebrow">' + esc(label) + '</h3>' +
-        '<span class="hd-util__n">' + entries(items.length) + '</span>' +
-        '<span class="hd-fold__chev" aria-hidden="true"></span>' +
-      '</summary>' +
-      '<div class="hd-grid">' +
-        items.map(function (d, i) { return card(d, i); }).join('') +
-      '</div>' +
-    '</details>';
+    return { key: 'all', kind: 'library', title: 'Damula Library', icon: 'ti-grid' };
   }
 
-  // ── §COLLAPSIBLE ───────────────────────────────────────────
-  // A native <details>, so the keyboard, the screen reader and the
-  // disclosure state all come for free. Whether it is open is
-  // remembered PER DEVICE, under `vaultlocal:` — outside the synced
-  // 'vault:' prefix, because a section folded on the laptop is not
-  // something the phone should be told about.
-  function dbOpen(id) {
-    try { return localStorage.getItem('vaultlocal:open:' + id) !== '0'; }
-    catch (e) { return true; }
+  function inPage(d, page) {
+    if (page.kind === 'fav') return d.fav || d.cat === FAV_CAT;
+    if (page.kind === 'live') return d.live;
+    if (page.kind === 'group') return page.group.reads.indexOf(d.cat) >= 0;
+    return true;
   }
 
-  var entries = function (n) { return n + (n === 1 ? ' entry' : ' entries'); };
-
-  function dbHead(o) {
-    return '<span class="hd-db__mark" aria-hidden="true">' + sig(o.sigil, 15) + '</span>' +
-      '<h2 class="hd-db__t">' + esc(o.title) + '</h2>' +
-      '<span class="hd-db__n" id="' + o.id + 'N">' + entries(o.n) + '</span>';
-  }
-
-  function dbSection(o) {
-    return '<details class="hd-db" id="' + o.id + '" data-db="' + o.id + '"' +
-        (dbOpen(o.id) ? ' open' : '') + '>' +
-      '<summary class="hd-db__head">' + dbHead(o) +
-        '<span class="hd-db__chev" aria-hidden="true"></span></summary>' +
-      '<div class="hd-db__body" id="' + o.id + 'Body">' + o.body + '</div>' +
-    '</details>';
-  }
-
-  // ── §THE POOLS ─────────────────────────────────────────────
-  // Search narrows all three, so a match in Favorites is found in
-  // Favorites rather than reported missing from the library.
-  function favPool(state) {
-    return poolFor({ group: 'all', section: 'fav', q: state.q, sort: state.sort });
-  }
-  function livePool(state) {
-    return poolFor({ group: 'all', section: 'live', q: state.q, sort: state.sort });
-  }
-  function libPool(state) {
-    return poolFor({ group: state.group, section: 'lib', q: state.q, sort: state.sort });
-  }
-
-  function favBody(state) {
-    var items = favPool(state);
-    if (items.length) return byCategory(items, state);
-    return state.q
-      ? '<p class="hd-empty"><strong>No favourite matches “' + esc(state.q) + '”.</strong></p>'
-      : '<p class="hd-empty"><strong>Nothing here yet.</strong>' +
-        'The ☆ on any card adds it here.</p>';
-  }
-  function liveBody(state) {
-    var items = livePool(state);
-    // ONE GRID, no category headings — Damian's call. Favorites
-    // keeps its headings; Live Streams is short enough to scan whole.
-    if (items.length) return cardGroup(items);
-    return state.q
-      ? '<p class="hd-empty"><strong>No live stream matches “' + esc(state.q) + '”.</strong></p>'
-      : '<p class="hd-empty"><strong>No live streams yet.</strong>' +
-        'Open a card’s details and switch Live on, or capture a link that is streaming.</p>';
-  }
-
-  // ── §THE DASHBOARD CALLOUT ─────────────────────────────────
-  // The one piece of the reference's top half Damian kept, holding
-  // the thing he asked for: every game, one tap from the top of the
-  // page. A game is a PLACE in this app, so each is a link to its
-  // own page rather than a card.
-  function dashCallout() {
-    var games = global.Vault.list('games').slice().sort(function (a, b) {
-      return String(a.title || '').localeCompare(String(b.title || ''));
+  // The page's records, searched and sorted — before any pill or tab.
+  function pagePool(page, state) {
+    var q = String(state.q || '').trim().toLowerCase();
+    var out = allCards().filter(function (d) {
+      if (!inPage(d, page)) return false;
+      return !q || (d.title + ' ' + d.creator + ' ' + d.cat + ' ' + d.desc).toLowerCase().indexOf(q) >= 0;
     });
-    return '<aside class="hd-dash" aria-labelledby="hdDashT">' +
-      '<div class="hd-dash__head">' +
-        '<span class="hd-dash__mark" aria-hidden="true">' + sig('sg-pad', 15) + '</span>' +
-        '<h2 class="hd-dash__t" id="hdDashT">Dashboard</h2>' +
-        '<span class="hd-db__n">' + games.length + (games.length === 1 ? ' game' : ' games') + '</span>' +
-      '</div>' +
-      '<ul class="hd-dash__list">' +
-        games.map(function (g) {
-          return '<li><a class="hd-dash__game" href="#/game/' + encodeURIComponent(g.id) + '">' +
-            '<span class="hd-dash__art">' +
-              (g.cover ? '<img src="' + attr(g.cover) + '" alt="" loading="lazy" decoding="async">'
-                       : sig('sg-pad', 14)) +
-            '</span>' +
-            '<span class="hd-dash__name">' + esc(g.title || 'Untitled game') + '</span>' +
-          '</a></li>';
-        }).join('') +
-        '<li><button type="button" class="hd-dash__game hd-dash__add" data-act="add-game">' +
-          '<span class="hd-dash__art" aria-hidden="true">＋</span>' +
-          '<span class="hd-dash__name">Add a game</span></button></li>' +
-      '</ul>' +
-    '</aside>';
+    return sortItems(out, state.sort);
   }
 
-  // ── §THE LIBRARY ───────────────────────────────────────────
-  // The old Archive, minus what the two sections above now hold.
-  // No Starred / Everything-else split any more: nothing starred is
-  // in here to split off.
-  function libLists(state) {
-    var items = libPool(state);
-    if (!items.length) return emptyArchive(state);
-    // ALL MUSIC is cut into its five kinds, one heading each, the
-    // way Favorites and Live Streams are cut. A single kind (the
-    // sub-row's `cat:<name>`) is one grid, and so is any tab where
-    // only one kind turned up — a heading over the only list on
-    // the page describes nothing.
-    if (state.group === 'music') {
-      var kinds = shelfOf('music').reads.filter(function (c) {
-        return items.some(function (d) { return d.cat === c; });
+  // ── the pill row ──
+  function pillsFor(page, items, state) {
+    // A pill that only repeats the page's own name — Gaming on the
+    // Gaming page — filters by what every visitor already knows.
+    var skip = PAGE_SKIP[page.key] || {};
+    var tags = global.HDTags.pageTags(items, 12).filter(function (t) { return !skip[t.key]; }).slice(0, 7);
+    // A page the vocabulary says little about is topped up with the
+    // creators it keeps returning to.
+    if (tags.length < 4) tags = tags.concat(global.HDTags.pageCreators(items, 6 - tags.length));
+    // The lit pill is always drawn, even when a search has just taken
+    // its last match away — otherwise the page is filtered by a pill
+    // you cannot see, and cannot switch off.
+    if (state.tag !== 'all' && !tags.some(function (t) { return t.key === state.tag; })) {
+      var k = state.tag, by = global.HDTags.BY_KEY[k];
+      tags.push(k.indexOf('by:') === 0
+        ? { key: k, label: k.slice(3), icon: 'person', tone: 'indigo', n: 0 }
+        : Object.assign({ n: 0 }, by || { key: k, label: k, icon: 'spark', tone: 'violet' }));
+    }
+    return tags;
+  }
+
+  function pillsHtml(tags, state) {
+    var pill = function (key, label, icon, tone, n) {
+      var on = state.tag === key;
+      return '<button type="button" class="ms-pill' + (on ? ' is-on' : '') + '" data-act="pill" data-tag="' +
+        attr(key) + '" data-tone="' + tone + '" aria-pressed="' + on + '"' +
+        (n !== undefined ? ' title="' + n + (n === 1 ? ' entry' : ' entries') + '"' : '') + '>' +
+        use(icon, 17) + '<span>' + esc(label) + '</span></button>';
+    };
+    return pill('all', 'All', 'ti-grid', 'violet') +
+      tags.map(function (t) { return pill(t.key, t.label, 'ti-' + t.icon, t.tone, t.n); }).join('');
+  }
+
+  // ── the tab row ──
+  function subMatch(d, sub) {
+    if (!sub || sub === 'all') return true;
+    var k = sub.slice(2);
+    if (sub.indexOf('g:') === 0) return d.tab === k;
+    if (sub.indexOf('c:') === 0) return d.cat === k;
+    if (sub.indexOf('f:') === 0) return fmtOf(d) === k;
+    return true;
+  }
+  function subLabel(sub) {
+    var k = sub.slice(2);
+    if (sub.indexOf('g:') === 0) return shelfOf(k).label;
+    if (sub.indexOf('f:') === 0) return (FMT[k] || [k, k])[1];
+    return k;
+  }
+
+  function tabsFor(page, items, state) {
+    var tabs = [];
+    var count = function (fn) { return items.filter(fn).length; };
+    if (page.kind !== 'group') {
+      LIVE().forEach(function (g) {
+        var n = count(function (d) { return d.tab === g.key; });
+        if (n) tabs.push({ key: 'g:' + g.key, label: g.label, n: n });
       });
-      if (kinds.length > 1) {
-        return kinds.map(function (c) {
-          return cardGroup(items.filter(function (d) { return d.cat === c; }), { label: c });
-        }).join('');
-      }
+    } else if (page.group.reads.length > 1) {
+      page.group.reads.forEach(function (c) {
+        var n = count(function (d) { return d.cat === c; });
+        if (n) tabs.push({ key: 'c:' + c, label: c, n: n });
+      });
+    } else {
+      FMT_ORDER.forEach(function (f) {
+        var n = count(function (d) { return fmtOf(d) === f; });
+        if (n) tabs.push({ key: 'f:' + f, label: FMT[f][1], n: n });
+      });
     }
-    return cardGroup(items, { lead: state.group === 'gaming' ? addGameTile() : '' });
-  }
-  // What a star, a live switch or a data change re-cuts in place.
-  // vault-app.js writes these into their hosts and leaves the hero,
-  // the callout and the sort <select> exactly where they were.
-  function lists(state) { return libLists(state); }
-
-  // Buttons, not links: switching tab on a long page must not send
-  // the reader back to the top, which a hash change would.
-  function libTabs(state) {
-    var lib = poolFor({ group: 'all', section: 'lib', q: '', sort: 'shelf' });
-    var n = {};
-    lib.forEach(function (d) { n[d.tab] = (n[d.tab] || 0) + 1; });
-    // Music stays lit while one of its kinds is picked in the row
-    // under it — the sub-row is a narrowing of Music, not a
-    // different place.
-    var music = shelfOf('music');
-    var inMusic = state.group === 'music' || (state.group.indexOf('cat:') === 0 &&
-      music.reads.indexOf(catName(state.group.slice(4))) >= 0);
-    var tab = function (key, label, c, on) {
-      if (on === undefined) on = state.group === key;
-      return '<button type="button" class="hd-tab' + (on ? ' is-on' : '') + '" data-act="libtab"' +
-        ' data-group="' + attr(key) + '"' + (on ? ' aria-current="true"' : '') + '>' +
-        esc(label) + '<i>' + c + '</i></button>';
-    };
-    var main = '<nav class="hd-tabs" aria-label="Library categories">' +
-      tab('all', 'All', lib.length) +
-      LIB().map(function (g) {
-        return tab(g.key, g.label, n[g.key] || 0, g.key === 'music' ? inMusic : undefined);
-      }).join('') +
-    '</nav>';
-    if (!inMusic) return main;
-
-    // THE SECOND LEVEL — the five music categories that were already
-    // in the data. A kind with nothing in the library is left out
-    // (its records are all starred or live, up in their own
-    // sections), unless it is the one being looked at.
-    var perCat = {};
-    lib.forEach(function (d) { perCat[d.cat] = (perCat[d.cat] || 0) + 1; });
-    var kinds = music.reads.filter(function (c) {
-      return perCat[c] || state.group === 'cat:' + c;
-    });
-    return main +
-      '<nav class="hd-tabs hd-tabs--sub" aria-label="Kinds of music">' +
-        tab('music', 'All music', n.music || 0) +
-        kinds.map(function (c) { return tab('cat:' + c, c, perCat[c] || 0); }).join('') +
-      '</nav>';
+    if (tabs.length < 2) tabs = [];
+    // Same promise as the lit pill: the chosen tab never disappears.
+    if (state.sub !== 'all' && !tabs.some(function (t) { return t.key === state.sub; })) {
+      tabs.push({ key: state.sub, label: subLabel(state.sub), n: 0 });
+    }
+    return [{ key: 'all', label: page.kind === 'library' ? 'All Media' : 'All', n: items.length }].concat(tabs);
   }
 
-  // Everything paintLists() needs, in one pass.
-  function mainParts(state) {
-    var fav = favPool(state), live = livePool(state), lib = libPool(state);
+  function tabsHtml(tabs, state) {
+    return tabs.map(function (t) {
+      var on = state.sub === t.key;
+      return '<button type="button" class="ms-tab' + (on ? ' is-on' : '') + '" data-act="tab" data-sub="' +
+        attr(t.key) + '" aria-pressed="' + on + '">' + esc(t.label) + ' <i>(' + t.n.toLocaleString() + ')</i></button>';
+    }).join('');
+  }
+
+  // ── the grid ──
+  function grid(items, page, state, lead) {
+    return '<div class="ms-grid' + (state.view === 'list' ? ' ms-grid--list' : '') + '">' + (lead || '') +
+      items.map(function (d, i) { return card(d, i, page); }).join('') + '</div>';
+  }
+
+  function listsHtml(page, items, state) {
+    if (!items.length) return emptyPage(page, state);
+    var lead = page.key === 'gaming' && state.sub === 'all' && state.tag === 'all' ? addGameTile() : '';
+    // A collection of several categories, unfiltered, reads as one
+    // headed grid per category — "Lo-Fi & Chill", "Sound Therapy" —
+    // the way Music's five kinds always have.
+    if (page.kind === 'group' && page.group.reads.length > 1 && state.sub === 'all') {
+      var parts = page.group.reads.map(function (c) {
+        var mine = items.filter(function (d) { return d.cat === c; });
+        if (!mine.length) return '';
+        var look = catLook(c);
+        return '<section class="ms-group">' +
+          '<h2 class="ms-ghead" data-tone="' + look[1] + '">' + use(look[0], 16) + esc(c) +
+            '<i>' + entries(mine.length) + '</i></h2>' +
+          grid(mine, page, state) + '</section>';
+      }).filter(Boolean);
+      if (parts.length > 1) return parts.join('');
+    }
+    return grid(items, page, state, lead);
+  }
+
+  function emptyPage(page, state) {
+    if (page.key === 'asmr') {
+      return '<div class="ms-empty"><strong>This collection moved.</strong>' +
+        '<p>The calm entries — Hypnotic Dreams, ASMR Bakery, ASMR Zeitgeist — are in Relaxation. ' +
+        'The roleplays and the rest are in Stories.</p>' +
+        '<p class="ms-empty__go"><a class="ms-btn" href="#/c/relax">Open Relaxation</a>' +
+        '<a class="ms-btn ms-btn--quiet" href="#/c/stories">Open Stories</a></p></div>';
+    }
+    if (state.q) {
+      return '<div class="ms-empty"><strong>Nothing on this page matches “' + esc(state.q) + '”.</strong>' +
+        '<p class="ms-empty__go"><button type="button" class="ms-btn" data-act="clear-q">Clear the search</button></p></div>';
+    }
+    if (state.tag !== 'all' || state.sub !== 'all') {
+      return '<div class="ms-empty"><strong>Nothing here matches both filters.</strong>' +
+        '<p class="ms-empty__go"><button type="button" class="ms-btn" data-act="pill" data-tag="all">Show everything</button></p></div>';
+    }
+    if (page.key === 'gaming') {
+      return '<div class="ms-empty"><strong>No games yet.</strong>' +
+        '<p>A game gets a page of its own, with videos, guides and a journal.</p></div>' +
+        grid([], page, state, addGameTile());
+    }
+    if (page.kind === 'fav') return '<div class="ms-empty"><strong>Nothing hearted yet.</strong><p>The ♡ on any card puts it here.</p></div>';
+    if (page.kind === 'live') return '<div class="ms-empty"><strong>No live streams yet.</strong><p>Open a card’s details and switch Live stream on.</p></div>';
+    return '<div class="ms-empty"><strong>Nothing in this collection yet.</strong>' +
+      '<p>Paste a link into Capture, or press ＋ to fill one in by hand.</p></div>';
+  }
+
+  // EVERYTHING THAT A PILL, A TAB, A SEARCH OR A STAR CHANGES, in
+  // one pass. vault-app.js writes each part into its own host and
+  // leaves the hero, the toolbar and the focused field where they are.
+  function pageParts(state) {
+    var page = pageOf(state);
+    var base = pagePool(page, state);
+    var pills = pillsFor(page, base, state);
+    var tagged = state.tag === 'all' ? base : base.filter(function (d) { return global.HDTags.has(d, state.tag); });
+    var tabs = tabsFor(page, tagged, state);
+    var shown = tagged.filter(function (d) { return subMatch(d, state.sub); });
     return {
-      fav: { n: fav.length, html: fav.length ? byCategory(fav, state) : favBody(state) },
-      live: { n: live.length, html: live.length ? cardGroup(live) : liveBody(state) },
-      lib: { n: lib.length, html: lib.length ? libLists(state) : emptyArchive(state) },
-      tabs: libTabs(state)
+      page: page, base: base, shown: shown,
+      pills: pillsHtml(pills, state),
+      tabs: tabsHtml(tabs, state),
+      lists: listsHtml(page, shown, state),
+      token: state.q
+        ? '<button type="button" class="ms-token" data-act="clear-q">Results for “' + esc(state.q) +
+          '” <i aria-hidden="true">×</i><span class="hd-sr">Clear the search</span></button>'
+        : '',
+      n: shown.length
     };
   }
 
-  function viewMain(state) {
-    var p = mainParts(state);
-    return pageHero({ eyebrow: 'A private entertainment collection', title: 'The Archive',
-        caption: 'What we preserve shapes what remains.' }) +
-      // hd-archive is REQUIRED: it scopes the phone's one-card-per-
-      // row rules, and only this studio puts it on a band.
-      '<section class="hd-band hd-night hd-archive hd-mainp">' +
-        dashCallout() +
-        dbSection({ id: 'hdFav', title: 'Favorites', sigil: 'sg-spark', n: p.fav.n, body: p.fav.html }) +
-        dbSection({ id: 'hdLive', title: 'Live Streams', sigil: 'sg-wave', n: p.live.n, body: p.live.html }) +
-        '<section class="hd-db hd-db--lib" id="hdLib" aria-labelledby="hdLibT">' +
-          '<div class="hd-db__head hd-db__head--still">' +
-            '<span class="hd-db__mark" aria-hidden="true">' + sig('sg-all', 15) + '</span>' +
-            '<h2 class="hd-db__t" id="hdLibT">Media Library</h2>' +
+  // ── the hero ──
+  // The "A • B • C" line, autofilled: the categories of a several-
+  // category page, the biggest collections of a mixed one, and the
+  // most common tags of a one-category page.
+  function subline(page, base) {
+    if (page.kind === 'group' && page.group.reads.length > 1) {
+      var n = {};
+      base.forEach(function (d) { n[d.cat] = (n[d.cat] || 0) + 1; });
+      return page.group.reads.filter(function (c) { return n[c]; })
+        .sort(function (a, b) { return n[b] - n[a]; }).slice(0, 3);
+    }
+    if (page.kind !== 'group') {
+      var g = {};
+      base.forEach(function (d) { g[d.tab] = (g[d.tab] || 0) + 1; });
+      return Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).slice(0, 3)
+        .map(function (k) { return shelfOf(k).label; });
+    }
+    return global.HDTags.pageTags(base, 3).map(function (t) { return t.label; });
+  }
+
+  // ONE hero for every page, the About page included (pageHero
+  // below). The art is drawn — vault-neon-art.js — and toned by page.
+  function neonHero(o) {
+    var line = (o.sub || []).map(esc).join('<i aria-hidden="true">•</i>');
+    return '<header class="ms-hero" data-parallax data-page="' + attr(o.key) + '">' +
+      '<div class="ms-hero__art">' + global.HDArt.hero(o.key) + '</div>' +
+      '<div class="ms-hero__in">' +
+        (o.back ? '<a class="ms-hero__back" href="' + attr(o.back.href) + '">' + esc(o.back.label) + '</a>' : '') +
+        '<h1 class="ms-hero__t">' + esc(o.title) + '</h1>' +
+        (line ? '<p class="ms-hero__sub">' + line + '</p>' : '') +
+        (o.caption ? '<p class="ms-hero__c">' + U().escLines(o.caption) + '</p>' : '') +
+      '</div>' +
+      (o.pills !== undefined
+        ? '<div class="ms-pills" id="msPills" role="toolbar" aria-label="Filter this page">' + o.pills + '</div>'
+        : '') +
+    '</header>';
+  }
+
+  // About still calls this by its old name and shape.
+  function pageHero(o) {
+    return neonHero({ key: o.key || 'all', title: o.title, sub: o.sub || (o.eyebrow ? [o.eyebrow] : []),
+      caption: o.caption, back: o.back });
+  }
+
+  function viewPage(state) {
+    var p = pageParts(state);
+    var page = p.page;
+    var opt = function (v, l) {
+      return '<option value="' + v + '"' + (state.sort === v ? ' selected' : '') + '>' + l + '</option>';
+    };
+    var vbtn = function (v, icon, label) {
+      var on = (state.view || 'grid') === v;
+      return '<button type="button" class="ms-vbtn' + (on ? ' is-on' : '') + '" data-act="view" data-view="' + v +
+        '" aria-pressed="' + on + '" aria-label="' + label + '">' + use(icon, 17) + '</button>';
+    };
+    var caption = page.kind === 'library' ? HOUSE().blurb : LINES[page.key] || '';
+    return neonHero({ key: page.key, title: page.title, sub: subline(page, p.base), caption: caption, pills: p.pills }) +
+      '<section class="ms-lib hd-night" aria-labelledby="msLibT">' +
+        '<h2 class="hd-sr" id="msLibT">' + esc(page.title) + '</h2>' +
+        '<div class="ms-bar">' +
+          '<nav class="ms-tabs" id="msTabs" aria-label="Narrow this page">' + p.tabs + '</nav>' +
+          '<div class="ms-tools">' +
+            '<label class="ms-sort"><span>Sort by:</span>' +
+              '<select data-act="sort" id="hdSort">' +
+                opt('shelf', 'As filed') + opt('new', 'Newest') + opt('az', 'A–Z') +
+                opt('rating', 'Top rated') + opt('opened', 'Last opened') +
+              '</select>' + use('ti-chev', 14) + '</label>' +
+            '<button type="button" class="ms-vbtn" data-act="surprise" aria-label="Surprise me — open something at random from this page">' +
+              use('ti-dice', 17) + '</button>' +
+            '<span class="ms-vsep" aria-hidden="true"></span>' +
+            vbtn('grid', 'ti-grid', 'Show as a grid') + vbtn('list', 'ti-list', 'Show as a list') +
           '</div>' +
-          '<div class="hd-db__body">' +
-            // A wrapper, not the nav itself: it holds the Music
-            // sub-row too, and paintLists() rewrites the lot.
-            '<div class="hd-libtabs" id="hdLibTabs">' + p.tabs + '</div>' +
-            utility(state, p.lib.n) +
-            '<div class="hd-lists" id="hdLists">' + p.lib.html + '</div>' +
-          '</div>' +
-        '</section>' +
+        '</div>' +
+        '<div class="ms-qtok" id="msQTok">' + p.token + '</div>' +
+        '<div class="ms-lists" id="hdLists">' + p.lists + '</div>' +
       '</section>';
   }
 
@@ -1109,51 +1101,79 @@
     '</button>';
   }
 
-  function emptyArchive(state) {
-    if (state.q) {
-      return '<p class="hd-empty"><strong>Nothing in the library matches.</strong>' +
-        'Clear the search to see it all again.</p>';
-    }
-    // An empty state that gives advice you cannot take from the
-    // page you are on is not an empty state, it is a dead end. On
-    // Games the advice IS the button.
-    if (state.group === 'gaming') {
-      return '<p class="hd-empty"><strong>No games yet.</strong>' +
-        'A game is not a link — it gets a page of its own, with videos, guides and ' +
-        'a journal. Start one.</p>' +
-        '<div class="hd-grid">' + addGameTile() + '</div>';
-    }
-    return '<p class="hd-empty"><strong>Nothing on this tab.</strong>' +
-      'Live streams sit in their own section above. Paste a link, or fill ' +
-      'the form in by hand — a title is enough to start with.</p>';
+  // =============================================================
+  // §THE CHROME — the sidebar and the top bar
+  // =============================================================
+  // Painted from the data on every repaint, so a count is never
+  // stale and a collection that empties simply leaves the list
+  // (ASMR & Immersive did, on 3 December 2026). The page you are on
+  // is lit in both.
+  var NAV = [
+    { href: '#/', label: 'Library', icon: 'ti-grid', on: ['library', 'group', 'game', 'article'] },
+    { href: '#/favourites', label: 'Favorites', icon: 'ti-heart', on: ['fav'] },
+    { href: '#/live', label: 'Live', icon: 'ti-radio', on: ['live'] },
+    { href: '#/capture', label: 'Capture', icon: 'ti-link', on: ['capture'] },
+    { href: '#/about', label: 'About', icon: 'ti-info', on: ['about'] }
+  ];
+
+  function topNav(state) {
+    return NAV.map(function (n) {
+      var on = n.on.indexOf(state.route) >= 0;
+      return '<a href="' + n.href + '" class="ms-nav__a' + (on ? ' is-on' : '') + '"' +
+        (on ? ' aria-current="page"' : '') + '>' + use(n.icon, 18) + '<span>' + n.label + '</span></a>';
+    }).join('');
   }
 
-  // The utility line. Everything the old toolbar did, at the
-  // weight of a caption: a filtered library must never be able to
-  // look like an empty one, so the query is a token you can see.
-  //
-  // The "★ Favourites" link is gone: Favorites is two screens up
-  // the same page now, not a page of its own.
-  function utility(state, n) {
-    var opt = function (v, l, cur) {
-      return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + l + '</option>';
+  function sideNav(state) {
+    var all = allCards();
+    var n = {}, fav = 0, live = 0, q = 0;
+    all.forEach(function (d) {
+      n[d.tab] = (n[d.tab] || 0) + 1;
+      if (d.fav || d.cat === FAV_CAT) fav++;
+      if (d.live) live++;
+      if (d.queued) q++;
+    });
+    var games = global.Vault.list('games').slice().sort(function (a, b) {
+      return String(a.title || '').localeCompare(String(b.title || ''));
+    });
+    var row = function (href, icon, label, count, on) {
+      return '<li><a class="ms-side__a' + (on ? ' is-on' : '') + '" href="' + href + '"' +
+        (on ? ' aria-current="page"' : '') + '>' + use(icon, 17) + '<span>' + esc(label) + '</span>' +
+        '<i>' + count.toLocaleString() + '</i></a></li>';
     };
-    return '<div class="hd-util">' +
-      '<span class="hd-util__n" id="hdLibN">' + entries(n) + '</span>' +
-      (state.q
-        ? '<button type="button" class="hd-token" data-act="clear-q">“' + esc(state.q) +
-          '” <i aria-hidden="true">×</i></button>'
-        : '') +
-      '<span class="hd-util__sp"></span>' +
-      '<label class="hd-util__sel"><span class="hd-sr">Sort</span>' +
-        '<select data-act="sort" id="hdSort">' +
-          opt('shelf', 'As filed', state.sort) + opt('new', 'Newest', state.sort) +
-          opt('az', 'A–Z', state.sort) + opt('rating', 'Rating', state.sort) +
-          opt('opened', 'Last opened', state.sort) +
-        '</select></label>' +
-      '<button type="button" class="hd-util__b" data-act="surprise">Surprise me</button>' +
-    '</div>';
+    return '<a class="ms-side__lib' + (state.route === 'library' ? ' is-on' : '') + '" href="#/"' +
+        (state.route === 'library' ? ' aria-current="page"' : '') + '>' + use('ti-grid', 18) +
+        '<span>Damula Library</span><i>' + all.length.toLocaleString() + '</i></a>' +
+      '<section class="ms-side__sec" aria-labelledby="msSideCol">' +
+        '<h2 class="ms-side__h" id="msSideCol">' + use('ti-stack', 17) + 'My Collections</h2>' +
+        '<ul>' + LIVE().filter(function (g) { return n[g.key]; }).map(function (g) {
+          return row('#/c/' + g.key, groupIcon(g.key), g.label, n[g.key],
+            state.route === 'group' && state.page === g.key);
+        }).join('') + '</ul>' +
+      '</section>' +
+      '<section class="ms-side__sec" aria-labelledby="msSideGames">' +
+        '<h2 class="ms-side__h" id="msSideGames">' + use('ti-pad', 17) + 'My Games</h2>' +
+        '<ul>' + games.map(function (g) {
+          var on = state.route === 'game' && state.gameId === g.id;
+          return '<li><a class="ms-side__game' + (on ? ' is-on' : '') + '" href="#/game/' + encodeURIComponent(g.id) + '">' +
+            '<span class="ms-side__thumb">' + (g.cover ? '<img src="' + attr(g.cover) + '" alt="" loading="lazy" decoding="async">'
+              : use('ti-pad', 14)) + '</span>' +
+            '<span>' + esc(g.title || 'Untitled game') + '</span></a></li>';
+        }).join('') + '</ul>' +
+        '<button type="button" class="ms-side__add" data-act="add-game">' + use('ti-plus', 15) + 'Add a game</button>' +
+      '</section>' +
+      '<section class="ms-side__sec" aria-labelledby="msSideQuick">' +
+        '<h2 class="ms-side__h" id="msSideQuick">' + use('ti-spark', 17) + 'Quick access</h2>' +
+        '<ul>' +
+          row('#/favourites', 'ti-heart', 'Favorites', fav, state.route === 'fav') +
+          row('#/live', 'ti-radio', 'Live Streams', live, state.route === 'live') +
+          '<li><button type="button" class="ms-side__a" data-act="tonight">' + use('ti-queue', 17) +
+            '<span>Tonight</span><i>' + q + '</i></button></li>' +
+        '</ul>' +
+      '</section>';
   }
+
+  var entries = function (n) { return n.toLocaleString() + (n === 1 ? ' entry' : ' entries'); };
 
   // =============================================================
   // §THE JOURNAL WAS REMOVED — 2026-09-03
@@ -1316,10 +1336,6 @@
         out = out.filter(function (d) { return set[d.cat]; });
       }
     }
-    // Which of the main page's three sections. See sectionOf().
-    // (This replaced favOnly, which the Favourites page used and
-    // which died with it on 2026-10-23.)
-    if (state.section) out = out.filter(function (d) { return inSection(d, state.section); });
     var q = String(state.q || '').trim().toLowerCase();
     if (q) {
       out = out.filter(function (d) {
@@ -1349,15 +1365,14 @@
     tabKey: tabKey, shelfOf: shelfOf, readsOf: readsOf,
     toCard: toCard, allCards: allCards, recordOf: recordOf, poolFor: poolFor,
     byProminence: byProminence, sortItems: sortItems,
-    sig: sig, orn: orn, eyebrow: eyebrow, arrow: arrow, card: card,
-    groupHead: groupHead, cardGroup: cardGroup, libLists: libLists, lists: lists,
-    heroCard: heroCard, heroChips: heroChips, addGameTile: addGameTile,
+    sig: sig, use: use, orn: orn, eyebrow: eyebrow, arrow: arrow, card: card,
+    groupHead: groupHead, cardGroup: cardGroup, addGameTile: addGameTile,
     ytId: ytId, bigArt: bigArt, artImg: artImg, shownUrl: shownUrl, yearOf: yearOf,
-    classifyKind: classifyKind,
-    prettyDate: prettyDate, pageHero: pageHero,
+    classifyKind: classifyKind, fmtOf: fmtOf, shortCat: shortCat, catLook: catLook, groupIcon: groupIcon,
+    prettyDate: prettyDate, pageHero: pageHero, neonHero: neonHero,
     store: store, HOUSE: HOUSE, HOUSE_DEFAULT: HOUSE_DEFAULT, featuredCard: featuredCard,
-    credoBand: credoBand, viewAbout: viewAbout,
-    FAV_CAT: FAV_CAT, sectionOf: sectionOf, inSection: inSection, LIB: LIB, urlParts: urlParts,
-    viewMain: viewMain, mainParts: mainParts, libTabs: libTabs, dashCallout: dashCallout
+    credoBand: credoBand, viewAbout: viewAbout, urlParts: urlParts,
+    FAV_CAT: FAV_CAT, pageOf: pageOf, pageParts: pageParts, viewPage: viewPage,
+    topNav: topNav, sideNav: sideNav
   };
 })(window);

@@ -131,9 +131,14 @@
   // something being watched — so Stories is asked first.
   var KEYWORDS = [
     [/creepypasta|\bno ?sleep\b|scary stor|horror stor|true crime|unsolved|cold case|disappear(ed|ance)|murder|serial killer/i, 'Stories'],
-    [/\basmr\b|whisper|tingl|mouth sound|ear ?to ?ear|scalp massage/i, 'ASMR & Immersive Experience'],
-    [/ambien(t|ce)|immersive|soundscape|rain ?sounds?|fireplace|white noise/i, 'ASMR & Immersive Experience'],
-    [/binaural|isochronic|solfeggio|\d{2,4} ?hz\b|delta waves?|theta waves?/i, 'Binaural Beats'],
+    // 2026-12-03: ASMR & Immersive was split. A roleplay is a story
+    // being told and went to Stories; triggers and ambience went to
+    // Relaxation. Asked in that order, so a roleplay is never Relaxing.
+    [/roleplay|\brp\b|girlfriend|boyfriend|friends to lovers|comfort audio|\bf4[amf]\b|\bm4[afm]\b/i, 'Stories'],
+    [/\basmr\b|whisper|tingl|mouth sound|ear ?to ?ear|scalp massage|tapping|no talking/i, 'Relaxing ASMR'],
+    [/sound ?bath|sound therapy|solfeggio|cortisol|stress relief|neuro|\b8d\b|parasympathetic/i, 'Sound Therapy'],
+    [/ambien(t|ce)|immersive|soundscape|rain ?sounds?|fireplace|white noise|chillout|lounge/i, 'Lo-Fi & Chill'],
+    [/binaural|isochronic|\d{2,4} ?hz\b|delta waves?|theta waves?|gamma waves?/i, 'Binaural Beats'],
     [/\bpodcast\b|\bep(isode)? ?\d+\b|\binterview\b|in conversation/i, 'Podcasts'],
     [/gameplay|walkthrough|speedrun|playthrough|let'?s play|\bspeed ?run\b|boss fight/i, 'Gaming'],
     [/haunted|paranormal|\bghost\b|poltergeist|disturbing|unexplained|caught on camera/i, 'Scary Videos'],
@@ -145,7 +150,7 @@
   ];
 
   var MUSIC = ['Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
-               'EDM / Electronic', 'Fantasy'];
+               'EDM / Electronic', 'Fantasy', 'Lo-Fi & Chill', 'Sound Therapy'];
 
   function keywordHit(text, only) {
     var s = String(text || '');

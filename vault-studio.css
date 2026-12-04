@@ -1,0 +1,2809 @@
+/* =============================================================
+   vault-studio.css — THE ENTERTAINMENT STUDIO'S OWN COPY of
+   vault-theme.css, made 2026-12-03 when the studio went neon.
+
+   vault-theme.css is shared by six other pages (Prompt Studio,
+   the Self-Care Studio, the Fitness Studio, the Larder, the
+   Resource Studio). Forty of its rules hard-code the gold hairline
+   as a literal, so retinting it by tokens alone would have left
+   brown lines on violet — and retinting the shared file would have
+   repainted six pages nobody asked to change.
+
+   So this is a FORK with the palette swapped (gold -> violet,
+   warm black -> #0b0718, Cormorant -> Outfit) and nothing else.
+   A fix made in vault-theme.css does NOT reach this page any more,
+   and that is deliberate: the two can drift. The neon layout itself
+   lives in vault-neon.css, layered on top.
+   ============================================================= */
+/* =============================================================
+   vault-theme.css — HOUSE DAMULA.
+
+   THE ONE IDEA: TWO GROUNDS, ONE COMPONENT.
+   ─────────────────────────────────────────────────────────────
+   The page alternates a neutral warm black with SEPIA BLACK
+   (#200204). A section carries .hd-night or .hd-sepia and every
+   colour token inside it flips — --hd-bg, --hd-fg, --hd-line,
+   --hd-acc. So the card, the button, the label and the rule are
+   each written ONCE and are correct in both rooms. There is one
+   card, and there is the band it is standing in.
+
+   That is also the whole customisation surface: re-ground a
+   section by changing one class, and re-tint the entire house
+   from the token block below.
+
+   THE SECOND GROUND WAS WARM IVORY UNTIL 2026-09-03, and the
+   change cost one token block — which is the argument for having
+   built it this way. Every component was already reading --hd-bg
+   rather than a colour, so none of them had to be touched.
+
+   EVERY VIEW OPENS ON A HERO, AND THE HERO HAS NO BOUNDARIES.
+   Not "no border" — no EDGE. An image with no border still stops
+   somewhere, and that stopping place is the boundary. So the
+   photograph is masked to nothing on all four sides, the sticky
+   bar floats on it rather than sitting above it, and the fade
+   ends on the ground of the band that follows. See §THE PAGE
+   HERO, and brand_assets/Hero section #2.jpg.
+
+   WHAT THIS FILE REPLACED
+   ─────────────────────────────────────────────────────────────
+   A layer over asclepion-theme.css. This design shares no
+   palette, no type, no geometry and no page frame with The
+   Asclepion, so overriding 1937 lines of it was worse than
+   replacing them. asclepion-theme.css is no longer linked.
+   asclepion-ui.js still is — it is machinery, not style — which
+   is why the asc-* components (the sheet, the toast, the buttons,
+   the fields) are all defined here.
+
+   THE TWO STUDIOS CAN NOW DRIFT APART. That is intended.
+
+   TYPE
+   ─────────────────────────────────────────────────────────────
+   CORMORANT GARAMOND and Inter.
+
+   Cormorant is the face in brand_assets/brand_guidelines/banner &
+   title_text.jpg, and it carries every title and header in the
+   house: fine hairlines, flared POINTED serifs, high contrast,
+   and caps that hold their shape at .13em of tracking, which is
+   what the hero is built on. It replaced Bodoni Moda on
+   2026-09-03 — Bodoni is a Didone, its serifs are flat and
+   unbracketed, and the brand mark's are not.
+
+   It also sets smaller and lighter than Bodoni at the same size,
+   so every serif value in this file is a step larger than it was,
+   and the display weights came down to 300.
+
+   Inter carries every letterspaced cap. The tracking is what does
+   the work — .18em on nav, .28em on eyebrows, .34em on the
+   wordmark.
+
+   NO RADIUS. The references are square. The only rounded thing in
+   the house is the composer's controls, at 2px, where a hard
+   corner on a 44px tap target reads as unfinished.
+   ============================================================= */
+
+/* ═══ §RESET ═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+
+/* ═══ §TOKENS ══════════════════════════════════════════════ */
+:root {
+  /* ── the two grounds ─────────────────────────────────────
+     BOTH ARE DARK, as of 2026-09-03. The second ground was warm
+     ivory paper; it is now SEPIA BLACK #200204, taken from
+     brand_assets/brand_guidelines/Colors.jpg (Black color 16).
+
+     The two-ground system survives the change intact, and is
+     better for it: a page that alternates neutral warm-black with
+     a red-black reads as one room lit two ways, where black
+     against paper read as two documents. The separation is now
+     carried by HUE and by the gold hairline rather than by a
+     value cliff, which is what "luxurious" actually means here. */
+  --hd-black:   #0b0718;   /* the neutral warm black */
+  --hd-black-2: #120c26;
+  --hd-panel:   #181134;
+  --hd-sepia:   #200204;   /* Sepia Black — the second ground */
+  --hd-sepia-2: #2b0407;   /* a surface just off it */
+  --hd-sepia-3: #180103;   /* and one just under it */
+
+  /* ── gold, restrained ────────────────────────────────────
+     --hd-gold-deep existed because --hd-gold on ivory was 2.4:1
+     and could not carry text. With the second ground now dark,
+     BOTH rooms take the bright gold and the deep one is kept only
+     for a hairline that needs to sit back. */
+  --hd-gold:      #a78bfa;
+  --hd-gold-lit:  #c4b5fd;
+  --hd-gold-mute: #7c6bb8;
+  --hd-gold-deep: #5b4a99;
+
+  /* ── ink ─────────────────────────────────────────────────
+     One ramp now, and it is the light one, because both grounds
+     are dark. Against #0b0718: 12.4 / 5.6 / 3.1. Against the
+     sepia #200204 it lifts slightly, to 11.6 / 5.3 / 2.9 — so the
+     third step stays what it always was, labels only and never
+     prose. */
+  --hd-ink-n:  #ece8ff;
+  --hd-ink-n2: #a39dc8;
+  --hd-ink-n3: #716a9a;
+  /* On sepia the mid tones carry a trace of the ground's red, or
+     they read as a grey patch laid over a warm room. */
+  --hd-ink-s2: #a39dc8;
+  --hd-ink-s3: #716a9a;
+
+  /* ── faces ───────────────────────────────────────────────
+     CORMORANT GARAMOND is the brand mark's own face: fine
+     hairlines, flared pointed serifs, and caps that survive .18em
+     of tracking. It carries every title, header and card name.
+     It is lighter per em than the Bodoni it replaced, so every
+     display size below is a step larger than it was. */
+  --hd-display: "Outfit", "Inter", system-ui, sans-serif;
+  --hd-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* ── the shell ───────────────────────────────────────────
+     The gutter is 7vw because the references are: image 2's
+     mosaic runs 85% of the frame, and a fixed 84px inset at
+     1920 would have made it 91%. Retune the house from here. */
+  --hd-gut: clamp(20px, 7vw, 140px);
+  --hd-top: 90px;
+  /* The HERO gutter is tighter than the page gutter. The reference
+     runs its headline out to ~3% of the frame while the archive under
+     it keeps a measured column — a full-bleed picture and a body of
+     text do not want the same inset. */
+  --hd-phero-gut: clamp(20px, 3.4vw, 68px);
+  --hd-gap: 10px;
+
+  /* ── motion ──────────────────────────────────────────────
+     One curve. Everything on this page moves on it or does not
+     move at all. */
+  --hd-ease: cubic-bezier(.22, .61, .36, 1);
+  --hd-fast: .18s var(--hd-ease);
+  --hd-slow: .42s var(--hd-ease);
+
+  color-scheme: dark;
+}
+
+/* ═══ §THE GROUND FLIP ═════════════════════════════════════
+   Everything below this line reads --hd-bg / --hd-fg / --hd-line
+   / --hd-acc and never a literal colour, which is what lets one
+   card render in both rooms. */
+.hd-night {
+  --hd-bg: var(--hd-black);
+  --hd-bg-2: var(--hd-black-2);
+  --hd-bg-3: var(--hd-panel);
+  --hd-fg: var(--hd-ink-n);
+  --hd-fg-2: var(--hd-ink-n2);
+  --hd-fg-3: var(--hd-ink-n3);
+  --hd-line: rgba(167, 139, 250, .22);
+  --hd-line-2: rgba(167, 139, 250, .11);
+  --hd-acc: var(--hd-gold);
+  --hd-acc-lit: var(--hd-gold-lit);
+  --hd-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+  background: var(--hd-bg);
+  color: var(--hd-fg);
+}
+/* The second ground. It was .hd-day and it was ivory; it is Sepia
+   Black now, and the name went with the colour — a class called
+   "day" on a #200204 surface is a comment that lies. */
+.hd-sepia {
+  --hd-bg: var(--hd-sepia);
+  --hd-bg-2: var(--hd-sepia-2);
+  --hd-bg-3: var(--hd-sepia-3);
+  --hd-fg: var(--hd-ink-n);
+  --hd-fg-2: var(--hd-ink-s2);
+  --hd-fg-3: var(--hd-ink-s3);
+  --hd-line: rgba(167, 139, 250, .24);
+  --hd-line-2: rgba(167, 139, 250, .12);
+  --hd-acc: var(--hd-gold);
+  --hd-acc-lit: var(--hd-gold-lit);
+  --hd-shadow: 0 18px 44px rgba(0, 0, 0, .6);
+  background: var(--hd-bg);
+  color: var(--hd-fg);
+}
+
+html.hd-root { background: var(--hd-black); }
+body.hd {
+  background: var(--hd-black);
+  color: var(--hd-ink-n);
+  font-family: var(--hd-ui);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+body.asc-locked { overflow: hidden; }
+
+.hd-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.hd-skip {
+  position: fixed; top: 8px; left: 8px; z-index: 3000;
+  padding: 10px 16px; background: var(--hd-gold); color: #181134;
+  font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  transform: translateY(-160%);
+  transition: transform var(--hd-fast);
+}
+.hd-skip:focus { transform: translateY(0); }
+
+/* ═══ §FOCUS ═══════════════════════════════════════════════
+   One ring, gold, in both rooms, on everything. It is bright on
+   ivory and bright on black because it is the only element in the
+   design allowed to ignore the ground. */
+:focus-visible {
+  outline: 2px solid var(--hd-gold-lit);
+  outline-offset: 3px;
+}
+/* One ring, one colour: both grounds are dark now. */
+
+/* ═══ §TYPE ROLES ══════════════════════════════════════════ */
+/* CORMORANT GARAMOND SETS SMALLER AND LIGHTER THAN THE BODONI IT
+   REPLACED. Every size below is a step up from what it was, and
+   the weights come down: 300 at display sizes, where Cormorant's
+   hairlines are the point, and 400 anywhere under about 24px,
+   where 300 starts to disappear on a dark ground. */
+.hd-display {
+  font-family: var(--hd-display);
+  font-weight: 300;
+  font-size: clamp(38px, 5.2vw, 94px);
+  line-height: 1.02;
+  letter-spacing: -.005em;
+}
+.hd-display--mid { font-weight: 300; font-size: clamp(30px, 3.5vw, 60px); line-height: 1.08; }
+
+.hd-title {
+  font-family: var(--hd-display);
+  font-weight: 300;
+  font-size: clamp(37px, 4.8vw, 86px);
+  line-height: 1;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.hd-title--game { text-transform: uppercase; font-size: clamp(32px, 3.5vw, 64px); letter-spacing: .05em; }
+
+.hd-plate {
+  font-family: var(--hd-display);
+  font-weight: 400;
+  font-size: clamp(23px, 2.2vw, 33px);
+  line-height: 1.14;
+  letter-spacing: .01em;
+}
+
+/* Tracked caps must never wrap: two lines of .28em letterspacing read
+   as two labels rather than one. */
+.hd-eyebrow {
+  font-family: var(--hd-ui);
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: var(--hd-acc);
+}
+.hd-eyebrow--rule { position: relative; padding-top: 13px; }
+.hd-eyebrow--rule::before {
+  content: ""; position: absolute; top: 0; left: 0;
+  width: 46px; height: 1px; background: var(--hd-acc); opacity: .6;
+}
+
+.hd-sub {
+  font-family: var(--hd-display);
+  font-size: clamp(16px, 1.25vw, 22px);
+  color: var(--hd-acc);
+  font-style: normal;
+}
+.hd-prose {
+  font-size: 15px;
+  line-height: 1.78;
+  color: var(--hd-fg-2);
+  max-width: 46ch;
+}
+.hd-prose--game { font-family: var(--hd-display); font-size: 19.5px; color: var(--hd-fg); max-width: 40ch; }
+.hd-lede { font-family: var(--hd-display); font-size: 20px; color: var(--hd-fg-2); max-width: 40ch; }
+.hd-note { font-size: 12.5px; line-height: 1.65; color: var(--hd-fg-3); }
+.hd-dim { color: var(--hd-fg-3); }
+
+/* The ornament: a hairline with a four-point star sitting on it.
+   The one drawn flourish in the house, and it marks exactly one
+   thing — the end of a page's title block. */
+.hd-orn {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--hd-acc); margin: 18px 0 14px;
+}
+.hd-orn i { display: block; height: 1px; background: currentColor; opacity: .45; }
+.hd-orn--left i:first-child { width: clamp(60px, 8vw, 128px); }
+.hd-orn--left i:last-child { display: none; }
+.hd-orn svg { opacity: .8; }
+
+/* The arrow. It travels 6px on hover and nothing else does. */
+.hd-arrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--hd-ui); font-size: 11px; font-weight: 500;
+  letter-spacing: .2em; text-transform: uppercase;
+  color: var(--hd-acc);
+  white-space: nowrap;
+}
+.hd-arrow svg { transition: transform var(--hd-fast); flex: none; }
+
+.hd-link {
+  display: inline-flex; align-items: center;
+  padding: 6px 0; color: var(--hd-acc);
+  transition: color var(--hd-fast);
+}
+.hd-link:hover .hd-arrow svg,
+.hd-link:focus-visible .hd-arrow svg { transform: translateX(6px); }
+.hd-link--rule { border-bottom: 1px solid currentColor; padding-bottom: 9px; margin-top: 30px; }
+.hd-link--quiet {
+  font-family: var(--hd-ui); font-size: 11px; font-weight: 500;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--hd-fg-2);
+}
+.hd-link--quiet:hover { color: var(--hd-acc); }
+
+/* ═══ §THE TOP BAR — A FLOATING PILL ═══════════════════════
+   Centred, with the wordmark in the middle of the links rather
+   than off to one side. Read frame by frame off
+   Downloads/cb92e312e4b74cf8d1acc513866185e1.mp4.
+
+   It sits ON the hero's photograph — every view opens with one —
+   and takes a frosted ground of its own only once you have
+   scrolled off it. It stays STICKY throughout: an earlier version
+   went `position: absolute` while over the hero, which was
+   tolerable on a home page and wrong on an archive four hundred
+   cards long. */
+.hd-top {
+  position: sticky; top: 0; z-index: 900;
+  display: flex; align-items: center;
+  height: var(--hd-top);
+  /* The right inset carries an extra 46px: topbar.js’s launcher is
+     pinned into that slot (see §INJECTED CHROME) and the bar’s own
+     controls must not sit underneath it. */
+  padding: 0 calc(var(--hd-gut) + 46px) 0 var(--hd-gut);
+  color: var(--hd-ink-n);
+  pointer-events: none;   /* the bar is a layout box; its children take the clicks */
+}
+.hd-top > * { pointer-events: auto; }
+
+.hd-pill {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex; align-items: center;
+  gap: clamp(14px, 1.9vw, 34px);
+  padding: 11px clamp(16px, 1.6vw, 28px);
+  border-radius: 999px;
+  border: 1px solid rgba(236, 232, 255, .16);
+  background: rgba(18, 12, 38, .42);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .3);
+  transition: background var(--hd-slow), border-color var(--hd-slow);
+  max-width: calc(100% - 200px);
+}
+.hd-top.is-stuck .hd-pill {
+  background: rgba(13, 9, 28, .8);
+  border-color: rgba(167, 139, 250, .26);
+}
+.hd-pill__side { display: flex; align-items: center; gap: clamp(14px, 1.9vw, 34px); }
+.hd-pill a {
+  position: relative;
+  font-size: 11.5px; font-weight: 400;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: var(--hd-ink-n2);
+  white-space: nowrap;
+  padding: 4px 0;
+  transition: color var(--hd-fast);
+}
+.hd-pill a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+  height: 1px; background: var(--hd-gold);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform var(--hd-fast);
+}
+.hd-pill a:hover, .hd-pill a.is-on { color: var(--hd-gold-lit); }
+.hd-pill a.is-on::after, .hd-pill a:hover::after { transform: scaleX(1); }
+
+.hd-brand {
+  display: flex; align-items: center; gap: 11px; flex: none;
+  padding: 0 clamp(4px, .6vw, 12px);
+}
+.hd-brand::after { display: none; }
+.hd-mono { display: block; width: 26px; color: var(--hd-gold); flex: none; }
+.hd-mono svg { width: 100%; height: auto; }
+.hd-mono--big { width: 46px; }
+.hd-word {
+  font-family: var(--hd-display);
+  font-size: 14px; font-weight: 400;
+  letter-spacing: .3em; text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hd-ink-n);
+}
+
+/* The three controls that do not belong in a symmetrical pill.
+   They float at the bar's right end, on the photograph. */
+.hd-topacts { display: flex; align-items: center; gap: 12px; margin-left: auto; flex: none; }
+.hd-topdiv { width: 1px; height: 20px; background: currentColor; opacity: .22; }
+.hd-iconbtn {
+  display: grid; place-items: center;
+  width: 38px; height: 38px; color: var(--hd-ink-n2);
+  transition: color var(--hd-fast);
+}
+.hd-iconbtn:hover { color: var(--hd-gold-lit); }
+
+.hd-tonight {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--hd-gold);
+  padding: 8px 0;
+  transition: color var(--hd-fast);
+}
+/* `display` beats the UA's [hidden] — without this the bar
+   advertises an empty queue as "Tonight 0". */
+.hd-tonight[hidden] { display: none; }
+.hd-tonight i {
+  display: grid; place-items: center; font-style: normal;
+  min-width: 19px; height: 19px; padding: 0 5px;
+  border: 1px solid currentColor; font-size: 10px; letter-spacing: 0;
+}
+.hd-tonight:hover { color: var(--hd-gold-lit); }
+
+.hd-burger { display: none; width: 40px; height: 40px; padding: 11px 8px; color: var(--hd-ink-n2); }
+.hd-burger span { display: block; height: 1px; background: currentColor; }
+.hd-burger span + span { margin-top: 6px; }
+
+/* ═══ §BANDS ═══════════════════════════════════════════════
+   PULLED UP UNDER THE BAR. .hd-top is sticky, so it takes 90px of
+   flow and the hero would begin below it — a black band across the
+   top of every page, which is a boundary on the hero by another
+   name. The negative margin puts the photograph at y=0 and lets
+   the bar float on it; sticky still pins at 0. */
+.hd-main { display: block; min-height: 60vh; margin-top: calc(var(--hd-top) * -1); }
+.hd-band { padding: clamp(40px, 5vw, 96px) var(--hd-gut) clamp(52px, 6vw, 110px); }
+.hd-phero + .hd-band { padding-top: clamp(28px, 3.4vw, 62px); }
+
+/* ═══ §THE HERO ════════════════════════════════════════════
+   ONE component, on EVERY view including the home page, which had
+   a second hero of its own until 2026-09-03.
+
+   FULL VIEWPORT, FULL BLEED, AND STILL NO BOUNDARIES — more so
+   than the version it replaced. That one vignetted the plate into
+   the ground on all four sides; this one runs the picture to the
+   edges of the screen, which is the stronger answer to the same
+   requirement: there is no edge to see because the photograph
+   never stops before the display does. Only the bottom keeps a
+   fade, and only so the band beneath joins without a line.
+
+   `100svh`, DELIBERATELY. On iOS `vh` is the LARGE viewport, so
+   the hero is taller than the screen until the URL bar retracts
+   and it opens cropped. `dvh` fixes that but re-lays-out on every
+   bar transition, which on a parallax hero is visible jank. `svh`
+   is stable; the `100vh` line above it is the fallback. */
+.hd-phero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  padding: calc(var(--hd-top) + clamp(18px, 2.4vw, 44px)) var(--hd-phero-gut)
+           clamp(30px, 3.4vw, 58px);
+  overflow: hidden;
+  isolation: isolate;
+  contain: paint;
+}
+.hd-phero__art { position: absolute; inset: 0; z-index: -1; }
+.hd-phero__img {
+  width: 100%; height: 100%; object-fit: cover;
+  /* A 736x1308 portrait of a hall lit from its centre-left.
+     42% 46% keeps the candles and the statue in a wide crop
+     rather than the ceiling or the floor. */
+  object-position: 50% 46%;
+  filter: brightness(.62) saturate(.78) contrast(1.08);
+  /* PRE-SCALED, and this is not decoration. A translated image
+     exposes a gap at the edge it moves away from, and on a hero
+     whose whole specification is "no boundaries" that gap is a
+     hard line across the screen. 1.12 covers the maximum travel
+     with room over. */
+  /* The 5% to the right is doing real work. The plate is a
+     PORTRAIT in a landscape frame, so object-fit: cover always
+     fills the width and crops the height — which means
+     object-position has no horizontal effect at all here and the
+     statue sits dead centre, directly under the headline. The
+     scale gives 6% of slack per side; 5% of it spends the statue
+     rightwards and hands the left third back to the dark wall. */
+  transform: translate3d(5%, var(--hd-par, 0px), 0) scale(1.12);
+  will-change: transform;
+}
+/* The soft light behind the words. Drawn rather than photographed,
+   so it lands in the same place whatever the crop does. */
+.hd-phero__glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(62% 66% at 38% 44%,
+    rgba(196, 181, 253, .16) 0%, rgba(167, 139, 250, .06) 40%, rgba(11, 7, 24, 0) 74%);
+}
+/* Only the BOTTOM fades now. The sides and the top run to the
+   edge of the display; the bottom hands off to the band below so
+   the join is a gradient rather than a line. The flat layer under
+   it is what keeps white type readable over a bright plate. */
+.hd-phero__veil {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(11, 7, 24, .52) 0%, rgba(11, 7, 24, 0) 22%),
+    linear-gradient(0deg, var(--hd-bg) 0%, var(--hd-bg) 5%, rgba(11, 7, 24, .74) 18%, rgba(11, 7, 24, 0) 48%),
+    linear-gradient(90deg, rgba(11, 7, 24, .74) 0%, rgba(11, 7, 24, .34) 34%, rgba(11, 7, 24, 0) 66%),
+    linear-gradient(0deg, rgba(11, 7, 24, .22), rgba(11, 7, 24, .22));
+}
+
+/* The four things that sit on the plate, laid out the way the
+   reference lays them out: words upper-left, card upper-right,
+   copy lower-left, chips lower-right. */
+.hd-phero__in { display: contents; }
+/* NOTE: nothing here may set `position` on `.hd-phero > *`. The plate is
+   an absolutely-positioned backdrop and a blanket child rule that
+   comes after it turns it into a grid item — the hero then lays
+   out as three stacked screens with the photograph in row one.
+   Each of the four things below positions itself. */
+.hd-phero__say,
+.hd-hcard,
+.hd-phero__c,
+.hd-chips {
+  position: relative;
+  opacity: var(--hd-fade, 1);
+  transform: translate3d(0, var(--hd-lift, 0px), 0);
+}
+.hd-phero__say { grid-column: 1; grid-row: 1; align-self: start; max-width: min(62%, 900px); }
+.hd-phero__scroll {
+  grid-column: 1 / -1; grid-row: 3; justify-self: center; align-self: end;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  font-size: 9px; letter-spacing: .3em; text-transform: uppercase;
+  color: var(--hd-ink-n3);
+  opacity: var(--hd-fade, 1);
+  pointer-events: none;
+}
+.hd-phero__scroll i { display: block; width: 1px; height: 34px; background: currentColor; opacity: .6; }
+.hd-hcard      { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
+.hd-phero__c   { grid-column: 1; grid-row: 3; align-self: end; }
+.hd-chips      { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; }
+
+.hd-phero__back {
+  display: inline-block; margin-bottom: 16px;
+  font-family: var(--hd-ui); font-size: 10px;
+  letter-spacing: .2em; text-transform: uppercase;
+  color: var(--hd-ink-n3);
+  transition: color var(--hd-fast);
+}
+.hd-phero__back::before { content: "← "; }
+.hd-phero__back:hover { color: var(--hd-gold); }
+
+.hd-phero__e {
+  font-family: var(--hd-ui);
+  font-size: 10px; font-weight: 500;
+  letter-spacing: .34em; text-transform: uppercase;
+  color: var(--hd-gold);
+  margin-bottom: clamp(14px, 1.6vw, 24px);
+  white-space: nowrap;
+}
+/* Ragged right, three lines, upper-left. Cormorant holds its
+   hairlines at this size, which is the reason it is the face. */
+.hd-phero__t {
+  font-family: var(--hd-display);
+  font-weight: 300;
+  font-size: clamp(38px, 5.6vw, 104px);
+  line-height: 1.02;
+  letter-spacing: -.005em;
+  color: var(--hd-ink-n);
+  text-wrap: balance;
+}
+.hd-phero__c {
+  font-family: var(--hd-display);
+  font-size: clamp(14px, 1.05vw, 18px);
+  line-height: 1.7;
+  color: var(--hd-ink-n2);
+  max-width: 34ch;
+}
+.hd-phero__c em, .hd-phero__c i { color: var(--hd-ink-n); }
+/* The hairline the reference draws across the very bottom. */
+/* Inset from the bottom, NOT on it. At bottom:0 this hairline is
+   drawn exactly where the plate meets the band under it, which is
+   the one line the whole hero exists to not have. Lifted, it reads
+   as a baseline under the bottom row — which is what it is in the
+   reference — and the ground fade below it carries the join. */
+.hd-phero__rule {
+  position: absolute; left: var(--hd-phero-gut); right: var(--hd-phero-gut);
+  bottom: clamp(14px, 1.5vw, 26px);
+  height: 1px; background: rgba(236, 232, 255, .12);
+  opacity: var(--hd-fade, 1);
+}
+
+/* ── the floating card ─────────────────────────────────────
+   The FEATURED item, so every page opens on something real out
+   of the collection rather than on decoration. */
+.hd-hcard {
+  display: grid; grid-template-columns: 86px minmax(0, 1fr);
+  gap: 14px; align-items: center;
+  width: min(30vw, 380px);
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(236, 232, 255, .15);
+  background: rgba(18, 12, 38, .46);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  text-align: left;
+  transition: border-color var(--hd-fast), background var(--hd-fast), transform var(--hd-fast);
+}
+.hd-hcard:hover {
+  border-color: rgba(167, 139, 250, .42);
+  background: rgba(24, 17, 52, .6);
+  transform: translate3d(0, calc(var(--hd-lift, 0px) - 2px), 0);
+}
+.hd-hcard__art {
+  display: block; width: 86px; height: 62px; border-radius: 9px;
+  overflow: hidden; background: var(--hd-black-2);
+}
+.hd-hcard__art img { width: 100%; height: 100%; object-fit: cover; }
+.hd-hcard__none { display: grid; place-items: center; width: 100%; height: 100%; opacity: .5; }
+.hd-hcard__in { display: grid; gap: 4px; min-width: 0; }
+.hd-hcard__e {
+  font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--hd-gold);
+}
+.hd-hcard__t {
+  font-family: var(--hd-display); font-size: 17px; line-height: 1.25;
+  color: var(--hd-ink-n);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.hd-hcard__go {
+  font-family: var(--hd-display); font-style: italic; font-size: 13px;
+  color: var(--hd-ink-n2); margin-top: 2px;
+}
+.hd-hcard:hover .hd-hcard__go { color: var(--hd-gold-lit); }
+
+/* ── the chips ─────────────────────────────────────────────
+   In the reference these are decoration. Here they are the
+   shelves — the one thing a full-viewport hero owes the reader,
+   which is a way into the library that does not require scrolling
+   past the picture first. */
+.hd-chips {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  /* Capped so six shelves break 3/3 rather than 4/2, which leaves
+     a hole under the first row. */
+  gap: 8px; max-width: min(42vw, 470px);
+}
+.hd-chip2 {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid rgba(236, 232, 255, .15);
+  background: rgba(18, 12, 38, .42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--hd-ink-n2);
+  white-space: nowrap;
+  transition: border-color var(--hd-fast), color var(--hd-fast), background var(--hd-fast);
+}
+.hd-chip2 svg { opacity: .7; flex: none; }
+.hd-chip2 i { font-style: normal; font-size: 9px; color: var(--hd-ink-n3); letter-spacing: .06em; }
+.hd-chip2:hover {
+  color: var(--hd-gold-lit); border-color: rgba(167, 139, 250, .42);
+  background: rgba(24, 17, 52, .58);
+}
+.hd-chip2:hover svg { opacity: 1; }
+
+/* ── the entrance ──────────────────────────────────────────
+   The reference stages it: the pill drops in, the words come from
+   the left, the card and the chips fade up. It runs off the SAME
+   resume-able clock as everything else (asclepion-ui.js holds the
+   elapsed time in a closure), so a cloud pull that re-creates the
+   hero resumes the entrance rather than replaying it.
+
+   `backwards`, never `both`: `both` ends the element on
+   `transform: none`, which outranks the parallax's transform for
+   the life of the page and silently kills the whole effect. */
+.hd-phero .hd-phero__say { animation: hd-in-left .9s var(--hd-ease) backwards; }
+.hd-phero .hd-phero__c   { animation: hd-in-left .9s var(--hd-ease) .16s backwards; }
+.hd-phero .hd-hcard      { animation: hd-in-up .8s var(--hd-ease) .3s backwards; }
+.hd-phero .hd-chips      { animation: hd-in-up .8s var(--hd-ease) .42s backwards; }
+.hd-top .hd-pill         { animation: hd-in-down .7s var(--hd-ease) backwards; }
+@keyframes hd-in-left {
+  from { opacity: 0; transform: translate3d(-38px, 0, 0); }
+}
+@keyframes hd-in-up {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+}
+@keyframes hd-in-down {
+  from { opacity: 0; transform: translate(-50%, calc(-50% - 16px)); }
+}
+
+/* ═══ §THE CREDO BAND ══════════════════════════════════════ */
+.hd-credo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: center;
+  /* Tighter than the default band. At the shared padding this ran 620px
+     on a 1080 frame; the reference's ivory band is ~465. */
+  padding-block: clamp(38px, 4vw, 78px);
+}
+.hd-credo__say .hd-display--mid { margin: 20px 0 22px; max-width: 15ch; }
+.hd-credo__seal { display: flex; align-items: center; gap: 20px; margin-top: 34px; }
+.hd-credo__seal .hd-mono { color: var(--hd-gold-deep); }
+.hd-credo__bar { width: 1px; align-self: stretch; background: var(--hd-line); }
+.hd-credo__words { display: grid; gap: 5px; }
+.hd-credo__words span { display: flex; align-items: center; gap: 9px; }
+.hd-credo__words b {
+  font-weight: 400; font-size: 10px; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--hd-fg-2);
+}
+.hd-credo__words i { font-style: normal; color: var(--hd-gold); font-size: 9px; }
+.hd-credo .hd-link--quiet { margin-top: 26px; }
+
+/* The four ways in. 2x2, each a dark tile on the ivory band —
+   the ground flip in one glance. */
+.hd-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* The hairline is load-bearing NOW. These tiles were near-black on
+   ivory and their own edge was the separation; on Sepia Black a
+   dark tile has nothing to be dark against, so the gold rule is
+   what says where one tile ends. */
+.hd-way {
+  position: relative; display: block;
+  aspect-ratio: 2.85 / 1;
+  overflow: hidden;
+  background: var(--hd-bg-2);
+  border: 1px solid var(--hd-line-2);
+  color: var(--hd-ink-n);
+  transition: transform var(--hd-fast), border-color var(--hd-fast), box-shadow var(--hd-fast);
+}
+.hd-way:hover { border-color: var(--hd-acc-lit); }
+.hd-way__art { position: absolute; inset: 0; display: grid; place-items: center; }
+.hd-way__img {
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: .6; filter: saturate(.5) contrast(.92);
+  transition: transform var(--hd-slow), opacity var(--hd-fast);
+}
+/* Two layers: a directional wash so the label always has a dark corner,
+   and a flat one so a scarlet thumbnail cannot out-shout the three tiles
+   beside it. These four sit together and have to read as a set. */
+.hd-way::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(100deg, rgba(11, 7, 24, .92) 6%, rgba(11, 7, 24, .42) 70%),
+    linear-gradient(0deg, rgba(11, 7, 24, .3), rgba(11, 7, 24, .3));
+}
+.hd-way__in {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: clamp(18px, 2vw, 30px);
+  height: 100%; justify-content: flex-end;
+}
+.hd-way__name {
+  font-family: var(--hd-display);
+  font-size: clamp(16px, 1.4vw, 24px);
+  letter-spacing: .22em; text-transform: uppercase;
+}
+.hd-way__n { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--hd-ink-n3); }
+.hd-way .hd-arrow { color: var(--hd-gold); }
+.hd-way:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(28, 18, 58, .28); }
+.hd-way:hover .hd-way__img { transform: scale(1.04); opacity: .62; }
+.hd-way:hover .hd-arrow svg { transform: translateX(6px); }
+
+/* ═══ §PAGE HEADS ══════════════════════════════════════════ */
+.hd-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px; align-items: start;
+  margin-bottom: clamp(24px, 3vw, 46px);
+}
+.hd-head__l .hd-link--quiet { display: inline-flex; margin-bottom: 14px; }
+/* .hd-head is now only the game page's not-found state. The head
+   block every view used to open on — title, ornament, subtitle,
+   pull-quote, seal — was replaced by .hd-phero. */
+
+/* ═══ §TABS ════════════════════════════════════════════════
+   Text with a rule under it. Not chips: a tab here is a place,
+   and the reference draws a place as a word. */
+.hd-tabs {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: clamp(16px, 2.2vw, 46px);
+  padding-bottom: 4px;
+  margin-bottom: clamp(14px, 1.6vw, 22px);
+}
+.hd-tab {
+  position: relative; display: inline-flex; align-items: baseline; gap: 7px;
+  padding: 6px 0 9px;
+  font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--hd-fg-2);
+  transition: color var(--hd-fast);
+}
+.hd-tab i {
+  font-style: normal; font-size: 9.5px; letter-spacing: .08em;
+  color: var(--hd-fg-3);
+}
+.hd-tab::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--hd-acc); transform: scaleX(0); transform-origin: left;
+  transition: transform var(--hd-fast);
+}
+.hd-tab:hover { color: var(--hd-fg); }
+.hd-tab.is-on { color: var(--hd-acc); }
+.hd-tab.is-on::after, .hd-tab:hover::after { transform: scaleX(1); }
+/* The archive's tabs are links, because a shelf is a place. The
+   Favourites strip is BUTTONS, because filtering that page is not
+   going anywhere — so the class has to carry a button back to
+   looking like text. */
+button.hd-tab {
+  background: none; border: 0; margin: 0; font-family: inherit; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+.hd-tab:focus-visible { outline: 1px solid var(--hd-acc); outline-offset: 3px; }
+
+/* The second level, for Music only. Quieter than the row above it
+   so the two read as parent and child rather than as two
+   competing strips. */
+.hd-tabs--sub {
+  gap: clamp(13px, 1.6vw, 30px);
+  margin-top: calc(clamp(14px, 1.6vw, 22px) * -0.4);
+  padding-left: 1px;
+}
+.hd-tabs--sub .hd-tab {
+  font-size: 10.5px; letter-spacing: .14em; text-transform: none;
+  color: var(--hd-fg-3);
+}
+.hd-tabs--sub .hd-tab:hover { color: var(--hd-fg-2); }
+.hd-tabs--sub .hd-tab.is-on { color: var(--hd-acc); }
+
+/* ═══ §THE UTILITY LINE ════════════════════════════════════
+   Everything the old toolbar did, at the weight of a caption. */
+.hd-util {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 12px 0 20px;
+  border-top: 1px solid var(--hd-line-2);
+  font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+}
+.hd-util__n { color: var(--hd-fg-3); }
+.hd-util__sp { flex: 1 1 auto; }
+.hd-util__b {
+  color: var(--hd-fg-2); letter-spacing: .16em; text-transform: uppercase; font-size: 10.5px;
+  padding: 6px 0; transition: color var(--hd-fast);
+}
+.hd-util__b:hover, .hd-util__b.is-on { color: var(--hd-acc); }
+.hd-util__sel select {
+  appearance: none; background: transparent; border: 0;
+  border-bottom: 1px solid var(--hd-line);
+  color: var(--hd-fg-2); font-size: 10.5px; letter-spacing: .16em;
+  text-transform: uppercase; padding: 5px 18px 5px 2px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 6px center, right 2px center;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+.hd-util__sel select:hover { color: var(--hd-acc); }
+.hd-token {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 11px; border: 1px solid var(--hd-line);
+  color: var(--hd-acc); font-size: 10.5px; letter-spacing: .12em;
+  text-transform: none;
+  transition: border-color var(--hd-fast), color var(--hd-fast);
+}
+.hd-token:hover { border-color: var(--hd-acc); }
+
+/* ═══ §THE MOSAIC ══════════════════════════════════════════
+   Twelve columns, three rows, dense auto-flow. The SHAPES carry
+   their own spans, so re-cutting the grid is this block and
+   nothing in the JavaScript — and a shelf with three items still
+   lays out sensibly instead of leaving holes where rows four to
+   six would have been.
+
+     feature  5 x 2      tall  3 x 2      wide  4 x 1
+     row      4 x 1      journal tile 4 x 1
+   Row 1 is 5+3+4. Row 2 is the two tall spans plus one row card.
+   Row 3 is 4+4+4. */
+/* DEAD AS OF 2026-10-18, and verified so: cardGroup() emits one
+   .hd-grid of uniform 16:9 tiles, and
+     git grep 'hd-mosaic\|hd-card--feature\|--tall\|--wide\|--row'
+   over every .js and .html in this repo returns nothing. No
+   document that links this sheet draws any of it.
+
+   Left in place rather than deleted because this block and its two
+   responsive counterparts are ~90 lines across three media
+   queries, and removing them is a tidy-up with its own small risk
+   that has nothing to do with the change that orphaned them. It
+   matches no selector, so it costs nothing at runtime. */
+.hd-mosaic {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows:
+    clamp(150px, 12.9vw, 248px)
+    clamp(126px, 10.2vw, 196px)
+    clamp(112px, 8vw, 154px);
+  grid-auto-rows: clamp(112px, 8vw, 154px);
+  grid-auto-flow: dense;
+  gap: var(--hd-gap);
+  margin-bottom: var(--hd-gap);
+}
+.hd-card--feature { grid-column: span 5; grid-row: span 2; }
+.hd-card--tall    { grid-column: span 3; grid-row: span 2; }
+.hd-card--wide    { grid-column: span 4; }
+.hd-card--row     { grid-column: span 4; }
+
+/* The rest of the library, under the mosaic. The mosaic is the
+   top of the archive, never a replacement for it: four hundred
+   things still all fit on one page. */
+.hd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: clamp(14px, 1.4vw, 24px);
+}
+/* The reference sits four across on a wide screen with a 24px
+   gutter. auto-fill at 214px gives five or six on a large display,
+   which makes the thumbnails too small to read; 260px holds it to
+   four up to about 1500px and five beyond. Scoped, so the other
+   six documents keep the density they were built for. */
+.hd-archive .hd-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* ═══ §THE TWO LISTS ═══════════════════════════════════════
+   Starred, then everything else — each with its own mosaic and
+   its own grid continuation.
+
+   The head is the archive's caption voice one step under the
+   utility line: .hd-eyebrow for the name, .hd-util__n for the
+   count, and the caption type set HERE because .hd-util__n takes
+   its size and tracking from .hd-util, which is not its parent
+   in this block. */
+.hd-group + .hd-group { margin-top: clamp(34px, 3.6vw, 64px); }
+.hd-ghead {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  margin-bottom: clamp(12px, 1.3vw, 18px);
+  border-bottom: 1px solid var(--hd-line-2);
+  font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+}
+.hd-ghead .hd-eyebrow { font-size: 10.5px; letter-spacing: .22em; }
+/* The one place the gold says "you chose this". */
+.hd-group--star .hd-ghead .hd-eyebrow { color: var(--hd-gold); }
+
+/* ═══ §THE CARD ════════════════════════════════════════════
+   ONE component, five shapes, two grounds.
+
+   feature / tall / wide  — art fills, text sits ON the picture,
+     and is therefore always light: that is a property of being on
+     a photograph, not of the band.
+   row / grid — art and text separate, and the text takes
+     --hd-fg from whichever band it is standing in. That is the
+     ground flip. */
+.hd-card { position: relative; min-width: 0; }
+.hd-card__hit {
+  display: block; position: relative;
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--hd-bg-2);
+  border: 1px solid var(--hd-line-2);
+  transition: transform var(--hd-fast), border-color var(--hd-fast), box-shadow var(--hd-fast);
+}
+.hd-card__art { display: block; position: relative; overflow: hidden; background: var(--hd-black); }
+.hd-card__img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--hd-slow); }
+.hd-card__none {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  min-height: 72px; opacity: .38;
+}
+.hd-card__body { display: block; }
+/* CLAMPED, ALWAYS. Damian's titles are YouTube titles: "Nonstop Horror
+   Radio | 24/7 Creepypasta Stories and Narrations" is eleven words and
+   it ran straight off the top of the tall tile, taking the meta line
+   with it. Two lines on the overlaid shapes, three on the feature. */
+.hd-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--hd-display);
+  font-weight: 400; line-height: 1.18; letter-spacing: .01em;
+}
+.hd-card__meta {
+  display: block; margin-top: 7px;
+  font-size: 9.5px; font-weight: 500; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--hd-acc);
+}
+.hd-card__sub, .hd-card__url {
+  display: block; margin-top: 5px;
+  font-size: 11px; color: var(--hd-fg-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* The link, visible. A card that hides where it goes is a card
+   you have to click to find out. */
+.hd-card__url { font-size: 10px; letter-spacing: .04em; color: var(--hd-fg-3); }
+.hd-card__rate { display: flex; align-items: center; gap: 9px; margin-top: 10px; }
+.hd-card__rate i {
+  display: block; flex: 1 1 auto; height: 1px;
+  background: var(--hd-line); position: relative;
+}
+.hd-card__rate i::after {
+  content: ""; position: absolute; inset: 0 auto 0 0;
+  width: var(--w); background: var(--hd-acc);
+}
+.hd-card__rate b {
+  font-weight: 400; font-size: 9.5px; letter-spacing: .1em;
+  color: var(--hd-fg-3); flex: none;
+}
+.hd-card .hd-arrow { margin-top: 12px; }
+
+/* — the three overlaid shapes — */
+.hd-card--feature .hd-card__hit,
+.hd-card--tall .hd-card__hit,
+.hd-card--wide .hd-card__hit { border-color: transparent; }
+.hd-card--feature .hd-card__art,
+.hd-card--tall .hd-card__art,
+.hd-card--wide .hd-card__art { position: absolute; inset: 0; }
+/* THE SCRIM LIVES ON THE ART, NOT ON THE TEXT BOX.
+   It was on .hd-card__body, which is only as tall as the words — so the
+   gradient's transparent end landed exactly on the title and a
+   five-word heading sat unreadable on a skull. Anchored to the picture
+   it darkens from well above the first line down. */
+.hd-card--feature .hd-card__art::after,
+.hd-card--tall .hd-card__art::after,
+.hd-card--wide .hd-card__art::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(11, 7, 24, .30) 0%, rgba(11, 7, 24, .04) 24%,
+    rgba(11, 7, 24, .58) 60%, rgba(11, 7, 24, .93) 100%);
+}
+.hd-card--feature .hd-card__body,
+.hd-card--tall .hd-card__body,
+.hd-card--wide .hd-card__body {
+  position: absolute; inset: auto 0 0 0;
+  padding: clamp(16px, 1.5vw, 30px);
+  color: var(--hd-ink-n);
+  background: linear-gradient(180deg, rgba(11, 7, 24, .18) 0%, rgba(11, 7, 24, .62) 46%, rgba(11, 7, 24, .8) 100%);
+}
+.hd-card--feature .hd-card__meta,
+.hd-card--tall .hd-card__meta,
+.hd-card--wide .hd-card__meta { color: var(--hd-gold); }
+.hd-card--feature .hd-card__sub,
+.hd-card--tall .hd-card__sub,
+.hd-card--wide .hd-card__sub { color: var(--hd-ink-n2); }
+.hd-card--feature .hd-card__url,
+.hd-card--tall .hd-card__url,
+.hd-card--wide .hd-card__url { color: var(--hd-ink-n3); }
+.hd-card--feature .hd-card__rate i { background: rgba(236, 232, 255, .2); }
+.hd-card--feature .hd-card__rate i::after,
+.hd-card--tall .hd-card__rate i::after,
+.hd-card--wide .hd-card__rate i::after { background: var(--hd-gold); }
+.hd-card--feature .hd-arrow,
+.hd-card--tall .hd-arrow,
+.hd-card--wide .hd-arrow { color: var(--hd-gold); }
+.hd-card--feature .hd-card__title { font-size: clamp(22px, 2.1vw, 35px); -webkit-line-clamp: 3; }
+.hd-card--tall .hd-card__title { font-size: clamp(19px, 1.65vw, 29px); }
+.hd-card--wide .hd-card__title { font-size: clamp(16px, 1.3vw, 21px); }
+/* The rating rule is a footnote, not a progress bar across the whole
+   picture. It stops at 140px and lets the artwork finish the line. */
+.hd-card--feature .hd-card__rate,
+.hd-card--tall .hd-card__rate,
+.hd-card--wide .hd-card__rate { max-width: 148px; }
+/* On the two short shapes the description would push the title
+   off the picture, so they carry the identity and the link and
+   stop there. */
+.hd-card--wide .hd-card__sub { display: none; }
+
+/* — the row shape: art left, words right, on the band's ground — */
+.hd-card--row .hd-card__hit {
+  display: grid; grid-template-columns: 40% minmax(0, 1fr);
+  background: var(--hd-bg-3);
+  border-color: var(--hd-line-2);
+}
+.hd-card--row .hd-card__art { height: 100%; }
+.hd-card--row .hd-card__body {
+  padding: clamp(14px, 1.2vw, 26px);
+  display: flex; flex-direction: column; justify-content: center;
+}
+.hd-card--row .hd-card__title { font-size: clamp(16px, 1.3vw, 22px); }
+.hd-card--row .hd-card__sub { display: none; }
+.hd-card--row .hd-card__rate { display: none; }
+
+/* — the grid shape: the ordinary card, and most of the page — */
+.hd-card--grid .hd-card__art { aspect-ratio: 16 / 10; }
+/* 16:9 for the Entertainment Studio only. The line above is NOT
+   redundant and must not be folded into this one: Larder and
+   Resource Studio draw their own .hd-card--grid off this sheet and
+   have always had the 16:10. Narrowing a shared rule deletes it
+   for everyone who was relying on the wide version — which is how
+   five pages lost their phone grid on 2026-10-15. */
+.hd-archive .hd-card--grid .hd-card__art { aspect-ratio: 16 / 9; }
+
+/* The duration, over the bottom-left of the artwork, as the
+   reference draws it. Only where the record actually carries one —
+   it is a free-text field and most of the library has none. */
+.hd-card__len {
+  position: absolute; left: 7px; bottom: 7px;
+  padding: 2px 6px; border-radius: 3px;
+  background: rgba(7, 5, 18, .82);
+  font-size: 10.5px; letter-spacing: .04em; line-height: 1.5;
+  color: #f1eeff;
+  pointer-events: none;
+}
+.hd-card--grid .hd-card__body { padding: 14px 15px 17px; }
+.hd-card--grid .hd-card__title { font-size: 17.5px; }
+.hd-card--grid .hd-arrow { display: none; }
+
+/* Hover: three properties, all cheap, and no glow. */
+.hd-card__hit:hover, .hd-card__hit:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--hd-acc-lit);
+  box-shadow: var(--hd-shadow);
+}
+.hd-card__hit:hover .hd-card__img { transform: scale(1.03); }
+.hd-card__hit:active { transform: translateY(-1px); }
+.hd-card__hit:hover .hd-arrow svg { transform: translateX(6px); }
+
+/* The three controls that ride the art. They carry their own
+   shelf and id, because putting them only on the card and reading
+   el.dataset in the handler is the bug that made every star
+   silently no-op. */
+.hd-card__acts {
+  position: absolute; top: 9px; right: 9px; z-index: 2;
+  display: flex; gap: 5px;
+  opacity: 0; transition: opacity var(--hd-fast);
+}
+.hd-card:hover .hd-card__acts,
+.hd-card:focus-within .hd-card__acts { opacity: 1; }
+.hd-chip {
+  display: grid; place-items: center;
+  width: 27px; height: 27px;
+  background: rgba(11, 7, 24, .72);
+  border: 1px solid rgba(167, 139, 250, .3);
+  color: var(--hd-ink-n2);
+  font-size: 12px; line-height: 1;
+  backdrop-filter: blur(6px);
+  transition: color var(--hd-fast), border-color var(--hd-fast), background var(--hd-fast);
+}
+.hd-chip:hover { color: var(--hd-gold-lit); border-color: var(--hd-gold); }
+.hd-chip.is-on { color: var(--hd-gold-lit); border-color: var(--hd-gold); background: rgba(11, 7, 24, .88); }
+
+/* .hd-jtile was the mosaic's seventh cell and linked to the Journal.
+   Both went on 2026-09-03; the seventh cell is a card now. */
+
+.hd-empty {
+  padding: clamp(36px, 5vw, 72px) 0;
+  font-family: var(--hd-display); font-size: 19px; line-height: 1.65;
+  color: var(--hd-fg-2); max-width: 44ch;
+}
+.hd-empty strong {
+  display: block; font-weight: 400; color: var(--hd-fg);
+  font-size: 25px; margin-bottom: 8px;
+}
+
+/* ═══ §COLLECTIONS ═════════════════════════════════════════ */
+.hd-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 12px; }
+.hd-col {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center; gap: 16px;
+  padding: 12px 18px 12px 12px;
+  background: var(--hd-bg-3);
+  border: 1px solid var(--hd-line-2);
+  transition: transform var(--hd-fast), border-color var(--hd-fast), box-shadow var(--hd-fast);
+}
+.hd-col__art { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; height: 62px; }
+.hd-col__art img { width: 100%; height: 100%; object-fit: cover; }
+.hd-col__art img:only-child { grid-column: span 2; }
+.hd-col__none { background: var(--hd-bg-2); grid-column: span 2; }
+.hd-col__in { display: grid; gap: 5px; min-width: 0; }
+.hd-col__in b {
+  font-family: var(--hd-display); font-weight: 400; font-size: 19px; line-height: 1.2;
+}
+.hd-col__in i {
+  font-style: normal; font-size: 9.5px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--hd-fg-3);
+}
+.hd-col .hd-arrow { justify-self: end; grid-column: 2; }
+.hd-col:hover { transform: translateY(-3px); border-color: var(--hd-acc-lit); box-shadow: var(--hd-shadow); }
+.hd-col:hover .hd-arrow svg { transform: translateX(6px); }
+
+/* §THE JOURNAL was a dated feed across every game. Removed
+   2026-09-03 — the route, the nav item and this whole block. The
+   ENTRIES live on, in the game page's fourth column and in the
+   sheet that .hd-entries below styles. */
+
+/* ═══ §THE HOUSE'S NUMBERS ═════════════════════════════════ */
+.hd-reads {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px; background: var(--hd-line-2);
+  border: 1px solid var(--hd-line-2);
+  margin-bottom: clamp(18px, 2vw, 34px);
+}
+.hd-read { background: var(--hd-bg); padding: 22px 24px; display: grid; gap: 6px; }
+.hd-read b {
+  font-family: var(--hd-display); font-weight: 300;
+  font-size: clamp(32px, 3vw, 50px); line-height: 1;
+}
+.hd-read span { font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--hd-fg-3); }
+
+.hd-about__two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.hd-panel {
+  padding: clamp(20px, 2vw, 32px);
+  background: var(--hd-bg-2);
+  border: 1px solid var(--hd-line-2);
+  margin-bottom: 12px;
+}
+.hd-panel .hd-eyebrow { margin-bottom: 16px; }
+.hd-scale { display: grid; gap: 9px; }
+.hd-scale__row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 28px; align-items: center; gap: 12px; }
+.hd-scale__row > span:first-child { font-size: 9px; color: var(--hd-acc); letter-spacing: .04em; }
+.hd-scale__t { display: block; height: 1px; background: var(--hd-line); position: relative; }
+.hd-scale__t i { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--hd-acc); }
+.hd-scale__row b { font-weight: 400; font-size: 11px; color: var(--hd-fg-3); text-align: right; }
+.hd-scale + .hd-note { margin-top: 14px; }
+
+.hd-queue { display: grid; gap: 1px; }
+.hd-queue button {
+  display: block; width: 100%; padding: 11px 2px;
+  font-family: var(--hd-display); font-size: 18px;
+  border-bottom: 1px solid var(--hd-line-2);
+  transition: color var(--hd-fast), padding-left var(--hd-fast);
+}
+.hd-queue button:hover { color: var(--hd-acc); padding-left: 10px; }
+.hd-panel .hd-link--quiet { margin-top: 14px; }
+
+/* ═══ §THE GAME PAGE ═══════════════════════════════════════ */
+.hd-game { display: block; padding-bottom: clamp(40px, 5vw, 88px); }
+/* FULL VIEWPORT, like every other hero. The artwork is the left
+   54%, the words the right 46%, and the whole thing is one screen
+   — "the heroes on all of the pages look like this" has to include
+   the page that already had one. */
+.hd-gsplit {
+  display: grid; grid-template-columns: 54% minmax(0, 46%);
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  contain: paint;
+}
+.hd-gsplit__art { position: relative; overflow: hidden; background: var(--hd-black-2); }
+/* ABSOLUTE, not height:100%. On an auto-height grid row a percentage
+   height resolves to auto, so the image fell back to its own aspect
+   ratio (a 480x360 thumbnail at 1037 wide is 778 tall) and DROVE the
+   row height — the panel beside it then had 150px of dead space under
+   it. Taking the image out of flow lets the row be the height the
+   design asked for. */
+.hd-gsplit__img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  /* Pre-scaled for the same reason the page hero is: a translated
+     image exposes the edge it moves away from. */
+  transform: translate3d(0, var(--hd-par, 0px), 0) scale(1.12);
+  will-change: transform;
+}
+.hd-gsplit__say > * { opacity: var(--hd-fade, 1); }
+/* No hard seam between the picture and the panel: the artwork walks
+   into the text rather than stopping at a line. Kept shallow — at 26%
+   and .55 it read as letterboxing rather than as a vignette. */
+.hd-gsplit__join {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(270deg, var(--hd-bg) 0%, rgba(11, 7, 24, 0) 15%),
+    /* The bottom reaches the GROUND, not a translucent grey: this
+       is a hero, and a hero with a visible bottom edge has a
+       boundary whatever the border is set to. The top only needs
+       enough to carry the bar. */
+    linear-gradient(180deg, rgba(11, 7, 24, .42) 0%, rgba(11, 7, 24, 0) 18%),
+    linear-gradient(0deg, var(--hd-bg) 0%, rgba(11, 7, 24, 0) 22%),
+    linear-gradient(90deg, var(--hd-bg) 0%, rgba(11, 7, 24, 0) 9%);
+}
+.hd-gsplit__setart {
+  position: absolute; left: 18px; bottom: 18px; z-index: 1;
+  padding: 8px 14px; border: 1px solid rgba(167, 139, 250, .34);
+  background: rgba(11, 7, 24, .68); backdrop-filter: blur(6px);
+  font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--hd-ink-n2);
+  opacity: 0; transition: opacity var(--hd-fast), color var(--hd-fast), border-color var(--hd-fast);
+}
+.hd-gsplit__art:hover .hd-gsplit__setart,
+.hd-gsplit__setart:focus-visible { opacity: 1; }
+.hd-gsplit__setart:hover { color: var(--hd-gold-lit); border-color: var(--hd-gold); }
+
+.hd-gsplit__say {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(28px, 3.4vw, 64px) var(--hd-gut) clamp(28px, 3.4vw, 64px) clamp(28px, 3vw, 56px);
+}
+.hd-gsplit__back { align-self: flex-start; margin-bottom: 20px; }
+.hd-gsplit__say .hd-title--game { margin: 14px 0 12px; }
+.hd-gsplit__by {
+  font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--hd-fg-2); margin-bottom: 22px;
+}
+.hd-gsplit__rule { display: block; height: 1px; background: var(--hd-line); margin: 30px 0 22px; }
+.hd-gsplit__acts { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 22px; }
+
+.hd-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.hd-metric { display: grid; gap: 9px; align-content: start; text-align: left; }
+.hd-metric .hd-eyebrow { font-size: 9.5px; letter-spacing: .2em; }
+.hd-metric__v {
+  font-family: var(--hd-display); font-size: 19px; line-height: 1.3;
+  transition: color var(--hd-fast);
+}
+.hd-metric:hover .hd-metric__v { color: var(--hd-gold-lit); }
+.hd-stars { letter-spacing: .12em; color: var(--hd-gold); font-family: var(--hd-ui); font-size: 13px; }
+.hd-stars b { color: var(--hd-ink-n3); font-weight: 400; }
+
+/* — the video rail — */
+.hd-rail { padding: clamp(26px, 3vw, 46px) var(--hd-gut) 0; }
+.hd-rail__head { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+.hd-rail__t { transition: opacity var(--hd-fast); }
+.hd-rail__t:hover { opacity: .7; }
+.hd-rail__nav { margin-left: auto; display: flex; gap: 4px; }
+.hd-rail__nav button {
+  width: 30px; height: 30px; display: grid; place-items: center;
+  color: var(--hd-fg-2); font-size: 17px; line-height: 1;
+  border: 1px solid var(--hd-line-2);
+  transition: color var(--hd-fast), border-color var(--hd-fast);
+}
+.hd-rail__nav button:hover { color: var(--hd-gold-lit); border-color: var(--hd-line); }
+.hd-rail__strip {
+  display: flex; gap: var(--hd-gap);
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* scroll-snap-align: start cancels a scroller's own padding —
+     the snapport starts at the scrollport edge — so the padding
+     is moved onto the snapport instead. */
+  scroll-padding-left: 0;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+.hd-rail__note { margin-top: 10px; }
+.hd-vid { position: relative; flex: 0 0 clamp(210px, 17vw, 292px); scroll-snap-align: start; }
+.hd-vid__hit { display: grid; gap: 9px; width: 100%; }
+.hd-vid__art {
+  position: relative; display: block; aspect-ratio: 16 / 9;
+  overflow: hidden; background: var(--hd-black-2);
+  border: 1px solid var(--hd-line-2);
+  transition: border-color var(--hd-fast), transform var(--hd-fast);
+}
+.hd-vid__art img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--hd-slow); }
+.hd-vid__none { display: block; width: 100%; height: 100%; background: var(--hd-bg-2); }
+.hd-vid__play {
+  position: absolute; inset: 0; margin: auto;
+  width: 42px; height: 42px; display: grid; place-items: center;
+  background: rgba(11, 7, 24, .6); border: 1px solid rgba(167, 139, 250, .4);
+  color: var(--hd-gold-lit); border-radius: 50%;
+  backdrop-filter: blur(4px);
+  transition: transform var(--hd-fast), background var(--hd-fast);
+}
+.hd-vid__hit:hover .hd-vid__art { border-color: var(--hd-gold-mute); transform: translateY(-3px); }
+.hd-vid__hit:hover .hd-vid__art img { transform: scale(1.04); }
+.hd-vid__hit:hover .hd-vid__play { transform: scale(1.08); background: rgba(11, 7, 24, .78); }
+.hd-vid__t { font-size: 12px; line-height: 1.5; color: var(--hd-fg-2); }
+.hd-vid__edit {
+  position: absolute; top: 8px; right: 8px;
+  padding: 5px 9px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+  background: rgba(11, 7, 24, .74); border: 1px solid rgba(167, 139, 250, .3);
+  color: var(--hd-ink-n2);
+  opacity: 0; transition: opacity var(--hd-fast), color var(--hd-fast);
+}
+.hd-vid:hover .hd-vid__edit, .hd-vid__edit:focus-visible { opacity: 1; }
+.hd-vid__edit:hover { color: var(--hd-gold-lit); }
+.hd-vid--add {
+  display: grid; place-content: center; gap: 6px; justify-items: center;
+  aspect-ratio: 16 / 9; align-self: start;
+  border: 1px dashed var(--hd-line);
+  color: var(--hd-fg-2);
+  font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase;
+  transition: color var(--hd-fast), border-color var(--hd-fast);
+}
+.hd-vid--add span { font-size: 20px; line-height: 1; }
+.hd-vid--add:hover { color: var(--hd-gold-lit); border-color: var(--hd-gold-mute); }
+
+.hd-game__foot {
+  display: flex; flex-wrap: wrap; gap: 26px;
+  padding: clamp(22px, 2.4vw, 38px) var(--hd-gut) 0;
+}
+.hd-embed { aspect-ratio: 16 / 9; background: #000; margin: 18px 0; }
+.hd-embed iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* ═══ §THE ARTICLE FEED ════════════════════════════════════
+   What replaced the four columns below the video rail on
+   2026-09-04. Reference-1's anatomy — a banner with one button,
+   then hairline-separated rows of tag / title / excerpt /
+   by-line / thumbnail — in this house's materials.
+
+   The reference is a black banner on a white page. Here the page
+   is already black, so the banner cannot separate by value: it
+   separates by a lifted ground and a gold hairline instead. That
+   is the same move the whole design makes.
+
+   NO TRANSFORM ON THE ROW ON HOVER. .asc-rvl.is-intro ends on
+   `transform: none` with fill-mode both, which outranks a hover
+   rule for ever. The row moves by PADDING and the picture inside
+   it by scale — neither is the property the entrance animates. */
+.hd-feed { padding: clamp(30px, 3.4vw, 58px) var(--hd-gut) 0; }
+
+.hd-feed__banner {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: clamp(20px, 3vw, 44px);
+  padding: clamp(26px, 3vw, 46px) clamp(24px, 3vw, 48px);
+  background: var(--hd-bg-3);
+  border: 1px solid var(--hd-line);
+}
+/* Drawn, not an image: two soft gold pools and one dark sweep,
+   which is what the reference's banner texture reads as at
+   arm's length and costs nothing to load. */
+.hd-feed__grain {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 150% at 88% 8%, rgba(167, 139, 250, .16) 0%, rgba(167, 139, 250, 0) 58%),
+    radial-gradient(90% 130% at 12% 96%, rgba(167, 139, 250, .09) 0%, rgba(167, 139, 250, 0) 62%),
+    linear-gradient(104deg, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, 0) 46%);
+}
+.hd-feed__banner-say { position: relative; min-width: 0; }
+.hd-feed__hl {
+  font-family: var(--hd-display);
+  font-weight: 300;
+  font-size: clamp(23px, 2.4vw, 40px);
+  line-height: 1.16;
+  letter-spacing: .005em;
+  color: var(--hd-fg);
+}
+/* A pill, like the nav's — the one rounded shape this design
+   allows itself, and the reference puts one in exactly this
+   corner. Ink on the dark plate rather than gold: it is the
+   button the whole section exists for. */
+.hd-feed__cta {
+  position: relative; flex: none; margin-left: auto;
+  padding: 13px 26px; border-radius: 999px;
+  background: var(--hd-ink-n); color: #181134;
+  font-family: var(--hd-ui); font-size: 11px; font-weight: 600;
+  letter-spacing: .18em; text-transform: uppercase;
+  transition: background var(--hd-fast), color var(--hd-fast), transform var(--hd-fast);
+}
+.hd-feed__cta:hover { background: var(--hd-gold-lit); transform: translateY(-1px); }
+.hd-feed__cta:active { transform: translateY(0); }
+
+.hd-feed__list { margin-top: clamp(24px, 2.6vw, 42px); }
+.hd-feed__row { border-bottom: 1px solid var(--hd-line-2); }
+.hd-feed__row:first-child { border-top: 1px solid var(--hd-line-2); }
+.hd-feed__hit {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(18px, 2.6vw, 44px); align-items: center;
+  width: 100%; text-align: left;
+  padding: clamp(18px, 1.9vw, 28px) 0;
+  transition: padding-left var(--hd-fast);
+}
+.hd-feed__hit:hover, .hd-feed__hit:focus-visible { padding-left: 10px; }
+.hd-feed__say { display: grid; gap: 9px; min-width: 0; }
+.hd-feed__t {
+  font-family: var(--hd-display); font-weight: 400;
+  font-size: clamp(19px, 1.55vw, 27px); line-height: 1.22;
+  color: var(--hd-fg);
+  transition: color var(--hd-fast);
+}
+.hd-feed__hit:hover .hd-feed__t, .hd-feed__hit:focus-visible .hd-feed__t { color: var(--hd-acc-lit); }
+/* Two lines, always. A YouTube-length first sentence would
+   otherwise set the height of every row in the list. */
+.hd-feed__x {
+  font-size: 13.5px; line-height: 1.72; color: var(--hd-fg-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hd-feed__by {
+  display: flex; align-items: center; gap: 10px; margin-top: 3px;
+  font-size: 10.5px; letter-spacing: .12em; color: var(--hd-fg-3);
+}
+/* No stock face. There are no avatars in this app and a borrowed
+   one would be a lie about who wrote this; an initial on a gold
+   hairline says the same thing and belongs to the house. */
+.hd-feed__av {
+  flex: none; width: 23px; height: 23px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--hd-line);
+  font-family: var(--hd-display); font-size: 12.5px; line-height: 1;
+  color: var(--hd-acc);
+}
+.hd-feed__who { color: var(--hd-fg-2); }
+.hd-feed__by i { font-style: normal; display: inline-flex; align-items: center; gap: 10px; }
+.hd-feed__by i::before { content: "·"; opacity: .55; }
+
+.hd-feed__art {
+  position: relative; flex: none; display: block; overflow: hidden;
+  width: clamp(100px, 11vw, 152px); aspect-ratio: 4 / 3;
+  border: 1px solid var(--hd-line-2); background: var(--hd-bg-2);
+}
+.hd-feed__art img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--hd-slow); }
+.hd-feed__hit:hover .hd-feed__art img { transform: scale(1.05); }
+.hd-feed__tint {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(11, 7, 24, 0) 42%, rgba(11, 7, 24, .46) 100%);
+}
+.hd-feed__art--none { display: grid; place-items: center; color: var(--hd-fg-3); }
+
+.hd-feed__none {
+  margin-top: clamp(24px, 2.6vw, 42px);
+  padding: clamp(30px, 3.2vw, 48px) 0 4px;
+  border-top: 1px solid var(--hd-line-2);
+}
+.hd-feed__none p { font-family: var(--hd-display); font-size: 21px; color: var(--hd-fg); }
+.hd-feed__none .hd-feed__none-sub {
+  font-family: var(--hd-ui); font-size: 13px; line-height: 1.7;
+  color: var(--hd-fg-3); max-width: 480px; margin-top: 9px;
+}
+
+/* ═══ §THE ARTICLE PAGE ════════════════════════════════════
+   THE ONE VIEW IN THIS STUDIO WITH NO HERO. Every other route
+   opens on the same full-viewport photograph; reference 2 opens
+   on the formatting bar, and it is right — a screen of scrolling
+   before the first word is the wrong thing on a page you write
+   in. Two consequences follow, and both look like bugs if they
+   are not handled here:
+
+     · .hd-main carries margin-top: calc(var(--hd-top) * -1), so
+       the hero can start at y=0 under the sticky bar. With no
+       hero the toolbar would begin UNDERNEATH it, so this view
+       puts the 90px back.
+     · the pill bar is transparent until you scroll, because
+       elsewhere it floats on a picture. vault-app.js sets
+       body.hd-heroless here and the bar is frosted at rest. */
+.hd-art {
+  display: block;
+  padding-top: var(--hd-top);
+  padding-bottom: clamp(48px, 6vw, 110px);
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* — the formatting bar — */
+.hd-tb {
+  position: sticky; top: var(--hd-top); z-index: 500;
+  background: rgba(11, 7, 24, .9);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hd-line-2);
+}
+/* It scrolls sideways rather than wrapping on a narrow screen:
+   a toolbar that reflows moves every button somewhere new every
+   time the window changes size. */
+.hd-tb__in {
+  display: flex; align-items: center; gap: 2px;
+  padding: 9px var(--hd-gut);
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.hd-tb__b {
+  flex: none; width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border: 1px solid transparent;
+  font-family: var(--hd-ui); font-size: 13px; font-weight: 500; line-height: 1;
+  color: var(--hd-fg-2);
+  transition: color var(--hd-fast), background var(--hd-fast), border-color var(--hd-fast);
+}
+.hd-tb__b:hover { color: var(--hd-fg); background: rgba(167, 139, 250, .08); }
+.hd-tb__b.is-on {
+  color: var(--hd-gold-lit);
+  background: rgba(167, 139, 250, .12);
+  border-color: var(--hd-line);
+}
+.hd-tb__b b, .hd-tb__b i, .hd-tb__b u, .hd-tb__b s { font-weight: 600; }
+.hd-tb__b--h { font-family: var(--hd-display); font-size: 17px; font-weight: 400; }
+.hd-tb__b--h sub { font-size: 9.5px; vertical-align: baseline; position: relative; top: 3px; left: .5px; }
+.hd-tb__b--aa { font-family: var(--hd-display); font-size: 15px; }
+.hd-tb__b--q { font-family: var(--hd-display); font-size: 25px; align-items: start; padding-top: 9px; }
+.hd-tb__b--code { font-size: 10px; letter-spacing: -.03em; }
+.hd-tb__sep { flex: none; width: 1px; height: 18px; background: var(--hd-line-2); margin: 0 7px; }
+
+/* — the page — */
+/* A PIXEL MEASURE, never `ch`. `ch` resolves against the
+   element's OWN font, and this wrapper inherits 15px Inter while
+   the type inside it is 20px Cormorant — the same trap that broke
+   the hero headline twice. */
+.hd-art__page { max-width: calc(720px + 2 * var(--hd-gut)); margin: 0 auto; }
+.hd-art__page { padding: clamp(30px, 4vw, 62px) var(--hd-gut) 0; }
+/* The bar STARTS on the text column and is free to run past it.
+   Reference 2 aligns its first glyph with the title and lets the row
+   continue to the edge of the pane; a max-width here instead would
+   align them and then push the last four buttons out of reach behind
+   a scroll on a 1440px screen. 360px is half the 720px measure, so
+   this is the same centring calculation the column does. */
+.hd-tb__in { padding-left: max(var(--hd-gut), calc(50% - 360px)); padding-right: var(--hd-gut); }
+.hd-art__top { display: flex; align-items: center; gap: 18px; margin-bottom: clamp(22px, 2.8vw, 40px); }
+.hd-art__state {
+  margin-left: auto; font-size: 9.5px; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--hd-fg-3);
+  transition: color var(--hd-fast);
+}
+
+.hd-art__title {
+  font-family: var(--hd-display); font-weight: 400;
+  font-size: clamp(34px, 4vw, 62px); line-height: 1.08; letter-spacing: -.004em;
+  color: var(--hd-fg);
+  outline: none;
+}
+.hd-art__body { outline: none; }
+/* The placeholder. `content: attr(data-ph)` on an empty editable
+   is the only way to say this without putting real text into the
+   document — the class is toggled on every keystroke, so it never
+   survives the first character. */
+.hd-art__title.is-empty::before,
+.hd-art__body.is-empty::before {
+  content: attr(data-ph);
+  color: var(--hd-fg-3);
+  pointer-events: none;
+}
+.hd-art__body.is-empty::before { font-size: 17px; font-family: var(--hd-ui); line-height: 1.7; }
+
+.hd-art__meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 11px;
+  margin: 20px 0 clamp(26px, 3vw, 46px);
+  font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--hd-fg-3);
+}
+.hd-art__tag { letter-spacing: .22em; color: var(--hd-acc); transition: color var(--hd-fast); }
+.hd-art__tag:hover { color: var(--hd-acc-lit); }
+.hd-art__tag.is-none { color: var(--hd-fg-3); }
+.hd-art__dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
+
+/* JUSTIFIED, and set in the display face, because reference 2 is
+   both. It is the only justified text in the studio and it earns
+   it: this is the one surface that is nothing but prose. */
+.hd-art__body {
+  font-family: var(--hd-display);
+  font-size: var(--hd-art-fs, 20px);
+  line-height: 1.85;
+  color: var(--hd-fg);
+  text-align: justify;
+  hyphens: none;
+  min-height: 46vh;
+}
+.hd-art[data-size="sm"] { --hd-art-fs: 18px; }
+.hd-art[data-size="md"] { --hd-art-fs: 21px; }
+.hd-art[data-size="lg"] { --hd-art-fs: 25px; }
+
+.hd-art__body > * + * { margin-top: 1.1em; }
+.hd-art__body h1, .hd-art__body h2, .hd-art__body h3,
+.hd-art__body h4, .hd-art__body h5, .hd-art__body h6 {
+  font-family: var(--hd-display); font-weight: 400;
+  line-height: 1.18; letter-spacing: .01em;
+  text-align: left; hyphens: none;
+  color: var(--hd-fg);
+  margin-top: 1.5em;
+}
+.hd-art__body h1 { font-size: 1.85em; }
+.hd-art__body h2 { font-size: 1.5em; }
+.hd-art__body h3 { font-size: 1.26em; }
+.hd-art__body h4 { font-size: 1.1em; }
+/* The last two stop being display sizes and become labels, or
+   they are indistinguishable from the body they head. */
+.hd-art__body h5, .hd-art__body h6 {
+  font-family: var(--hd-ui); font-weight: 600;
+  letter-spacing: .18em; text-transform: uppercase;
+  color: var(--hd-acc);
+}
+.hd-art__body h5 { font-size: .62em; }
+.hd-art__body h6 { font-size: .56em; }
+
+.hd-art__body a {
+  color: var(--hd-acc-lit);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(167, 139, 250, .45);
+  transition: text-decoration-color var(--hd-fast);
+}
+.hd-art__body a:hover { text-decoration-color: var(--hd-gold-lit); }
+/* THE RESET KILLS LIST MARKERS PAGE-WIDE — `ul, ol { list-style:
+   none }`, which is right for a site built out of navigation and
+   wrong for the one surface that is prose. A bulleted list with no
+   bullets is indistinguishable from four short paragraphs, so the
+   two list buttons appeared to do nothing at all. */
+.hd-art__body ul, .hd-art__body ol {
+  padding-left: 1.4em; text-align: left;
+  list-style-position: outside;
+}
+.hd-art__body ul { list-style-type: disc; }
+.hd-art__body ol { list-style-type: decimal; }
+.hd-art__body ul ul { list-style-type: circle; }
+.hd-art__body li { margin-left: .3em; }
+.hd-art__body li::marker { color: var(--hd-acc); }
+.hd-art__body li + li { margin-top: .42em; }
+/* A nested list is one list, not two stacked ones. */
+.hd-art__body li > ul, .hd-art__body li > ol { margin-top: .42em; }
+.hd-art__body blockquote {
+  border-left: 2px solid var(--hd-acc);
+  padding-left: 1.1em; margin-left: 0;
+  color: var(--hd-fg-2); font-style: italic;
+  text-align: left;
+}
+.hd-art__body pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .68em; line-height: 1.65;
+  background: var(--hd-bg-2); border: 1px solid var(--hd-line-2);
+  padding: 15px 17px; overflow-x: auto;
+  text-align: left; hyphens: none; white-space: pre-wrap;
+}
+.hd-art__body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .76em; background: rgba(167, 139, 250, .1);
+  padding: 1px 5px;
+}
+.hd-art__body pre code { background: none; padding: 0; font-size: 1em; }
+.hd-art__body img {
+  display: block; max-width: 100%; height: auto;
+  margin: 1.6em auto; border: 1px solid var(--hd-line-2);
+}
+.hd-art__body hr { border: 0; height: 1px; background: var(--hd-line); margin: 2em 0; }
+.hd-art__body figcaption {
+  font-family: var(--hd-ui); font-size: 12px; color: var(--hd-fg-3);
+  text-align: center; hyphens: none;
+}
+.hd-art__body u { text-underline-offset: 3px; }
+
+.hd-art__foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 26px;
+  margin-top: clamp(40px, 5vw, 82px);
+  padding-top: 24px;
+  border-top: 1px solid var(--hd-line-2);
+}
+.hd-art__del { margin-left: auto; }
+.hd-art__del:hover { color: #d1907f; }
+
+/* ═══ §THE FOOTER ══════════════════════════════════════════ */
+.hd-foot {
+  display: flex; align-items: center; gap: 24px;
+  padding: 26px var(--hd-gut);
+  background: var(--hd-black-2);
+  border-top: 1px solid rgba(167, 139, 250, .12);
+  color: var(--hd-ink-n3);
+  font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+}
+.hd-foot__left { display: flex; align-items: center; gap: 18px; }
+.hd-foot__bar { width: 1px; height: 13px; background: currentColor; opacity: .5; }
+.hd-foot__orn { margin: 0 auto; color: var(--hd-gold); opacity: .55; }
+.hd-foot__right { display: flex; align-items: center; gap: 22px; }
+.hd-foot__right > * { transition: color var(--hd-fast); letter-spacing: inherit; font-size: inherit; }
+.hd-foot__right > *:hover { color: var(--hd-gold); }
+
+/* ═══ §THE ADD BUTTON ══════════════════════════════════════ */
+.hd-fab {
+  position: fixed; z-index: 850;
+  right: max(22px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom));
+  width: 54px; height: 54px; display: grid; place-items: center;
+  background: var(--hd-black); color: var(--hd-gold);
+  border: 1px solid var(--hd-gold-mute);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
+  transition: transform var(--hd-fast), color var(--hd-fast), border-color var(--hd-fast);
+}
+.hd-fab:hover { transform: translateY(-2px); color: var(--hd-gold-lit); border-color: var(--hd-gold); }
+
+/* ═══ §SEARCH ══════════════════════════════════════════════ */
+.hd-find {
+  position: fixed; inset: 0; z-index: 1400;
+  background: rgba(5, 3, 14, .82);
+  backdrop-filter: blur(10px);
+  padding: clamp(60px, 12vh, 150px) 20px 20px;
+  opacity: 0; transition: opacity var(--hd-fast);
+}
+.hd-find.is-on { opacity: 1; }
+/* display beats the UA's [hidden] — say it twice or the overlay
+   merely goes transparent and stays focusable. */
+.hd-find[hidden] { display: none; }
+.hd-find__box { max-width: 640px; margin: 0 auto; }
+.hd-find__field {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px;
+  background: var(--hd-black-2);
+  border: 1px solid rgba(167, 139, 250, .3);
+  color: var(--hd-gold);
+}
+.hd-find__field input {
+  flex: 1 1 auto; background: none; border: 0; outline: none;
+  color: var(--hd-ink-n); font-size: 16px; letter-spacing: .01em;
+}
+.hd-find__field input::placeholder { color: var(--hd-ink-n3); }
+.hd-find__x {
+  font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
+  padding: 5px 9px; border: 1px solid rgba(167, 139, 250, .3); color: var(--hd-ink-n2);
+}
+.hd-find__out { margin-top: 10px; max-height: 60vh; overflow-y: auto; }
+.hd-find__hint, .hd-find__n {
+  padding: 14px 18px; font-size: 11px; letter-spacing: .12em;
+  color: var(--hd-ink-n3); background: rgba(18, 12, 38, .7);
+}
+.hd-find__n { text-transform: uppercase; letter-spacing: .2em; color: var(--hd-gold); }
+.hd-find__row {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 14px; align-items: center;
+  width: 100%; padding: 10px 18px 10px 10px;
+  background: rgba(18, 12, 38, .7);
+  border-bottom: 1px solid rgba(167, 139, 250, .08);
+  transition: background var(--hd-fast);
+}
+.hd-find__row:hover { background: rgba(30, 22, 62, .9); }
+.hd-find__row img, .hd-find__row > span:first-child {
+  width: 62px; height: 38px; object-fit: cover; background: var(--hd-black); display: block;
+}
+.hd-find__row b { display: block; font-weight: 400; font-family: var(--hd-display); font-size: 17px; }
+.hd-find__row i {
+  display: block; font-style: normal; font-size: 10px;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--hd-ink-n3); margin-top: 3px;
+}
+
+/* ═══ §THE SHEET, THE TOAST, THE CONTROLS ══════════════════
+   asclepion-ui.js emits these class names and ids, so they are
+   defined here — the module is machinery and carries no styles of
+   its own. */
+.asc-sheetbg {
+  position: fixed; inset: 0; z-index: 1500;
+  background: rgba(5, 3, 14, .78);
+  backdrop-filter: blur(8px);
+  display: flex; justify-content: flex-end;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--hd-fast);
+}
+.asc-sheetbg.is-on { opacity: 1; pointer-events: auto; }
+.asc-sheet {
+  --hd-bg: var(--hd-black); --hd-bg-2: var(--hd-black-2); --hd-bg-3: var(--hd-panel);
+  --hd-fg: var(--hd-ink-n); --hd-fg-2: var(--hd-ink-n2); --hd-fg-3: var(--hd-ink-n3);
+  --hd-line: rgba(167, 139, 250, .22); --hd-line-2: rgba(167, 139, 250, .11);
+  --hd-acc: var(--hd-gold); --hd-acc-lit: var(--hd-gold-lit);
+  width: min(560px, 100%); height: 100%; overflow-y: auto;
+  padding: clamp(22px, 3vw, 44px);
+  background: var(--hd-black); color: var(--hd-ink-n);
+  border-left: 1px solid rgba(167, 139, 250, .22);
+  transform: translateX(24px);
+  transition: transform var(--hd-slow);
+}
+.asc-sheetbg.is-on .asc-sheet { transform: none; }
+.asc-back {
+  display: inline-flex; align-items: center; gap: 9px; margin-bottom: 22px;
+  font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--hd-ink-n2);
+  transition: color var(--hd-fast);
+}
+.asc-back:hover { color: var(--hd-gold); }
+.asc-sheet .hd-plate { margin-bottom: 8px; }
+.asc-sheet__acts { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0; }
+.asc-sheet__block { margin-top: 26px; }
+.asc-label {
+  display: block; font-size: 9.5px; font-weight: 500; letter-spacing: .24em;
+  text-transform: uppercase; color: var(--hd-gold);
+}
+.asc-body { font-family: var(--hd-display); font-size: 18px; line-height: 1.7; color: var(--hd-ink-n2); margin-top: 10px; }
+.asc-small { font-size: 11px; color: var(--hd-ink-n3); }
+.asc-lines { display: grid; gap: 1px; margin-top: 12px; }
+.asc-line {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: baseline;
+  padding: 11px 0; border-bottom: 1px solid rgba(167, 139, 250, .1);
+}
+.asc-line p { font-size: 13.5px; color: var(--hd-ink-n); word-break: break-word; }
+.asc-linkout { color: var(--hd-gold); border-bottom: 1px solid currentColor; }
+.hd-sheet__fig { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin: 18px 0; }
+.hd-form { display: grid; gap: 16px; margin: 20px 0; }
+
+/* What replaced the Journal page: one game's entries, read in the
+   sheet. A page became a panel; the writing did not move. */
+.hd-entries { display: grid; gap: 28px; margin: 20px 0; }
+.hd-entry { padding-bottom: 24px; border-bottom: 1px solid rgba(167, 139, 250, .12); }
+.hd-entry h3 {
+  font-family: var(--hd-display); font-weight: 400;
+  font-size: 24px; line-height: 1.2; margin-bottom: 6px;
+}
+.hd-entry .asc-body { margin-top: 12px; }
+.hd-entry .hd-link--quiet { margin-top: 12px; }
+
+.asc-toast {
+  position: fixed; left: 50%; bottom: 26px; z-index: 2000;
+  transform: translate(-50%, 14px);
+  padding: 12px 22px;
+  background: var(--hd-black-2); color: var(--hd-ink-n);
+  border: 1px solid rgba(167, 139, 250, .3);
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--hd-fast), transform var(--hd-fast);
+}
+.asc-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.asc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 10px 18px;
+  border: 1px solid var(--hd-line); border-radius: 2px;
+  background: transparent; color: var(--hd-fg);
+  font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase;
+  transition: border-color var(--hd-fast), color var(--hd-fast), background var(--hd-fast);
+}
+.asc-btn:hover { border-color: var(--hd-acc); color: var(--hd-acc-lit); }
+.asc-btn--primary { background: var(--hd-gold); border-color: var(--hd-gold); color: #181134; }
+.asc-btn--primary:hover { background: var(--hd-gold-lit); border-color: var(--hd-gold-lit); color: #181134; }
+.asc-btn--quiet { border-color: transparent; color: var(--hd-fg-2); }
+.asc-btn--quiet:hover { border-color: var(--hd-line); }
+.asc-btn--danger { border-color: rgba(212, 121, 106, .4); color: #d4796a; }
+.asc-btn--danger:hover { border-color: #d4796a; color: #e08c7e; }
+.asc-btn--sm { min-height: 34px; padding: 7px 13px; font-size: 10px; }
+
+.asc-input, .asc-select, .asc-textarea {
+  display: block; width: 100%;
+  /* 16px, and never less: any field under it zooms iOS Safari in
+     and does not zoom back out. */
+  padding: 12px 13px; font-size: 16px;
+  background: var(--hd-black-2); color: var(--hd-ink-n);
+  border: 1px solid rgba(167, 139, 250, .2); border-radius: 2px;
+  transition: border-color var(--hd-fast), box-shadow var(--hd-fast);
+  outline: none;
+}
+.asc-input:focus, .asc-select:focus, .asc-textarea:focus {
+  border-color: var(--hd-gold-mute);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, .12);
+}
+.asc-input::placeholder, .asc-textarea::placeholder { color: var(--hd-ink-n3); }
+.asc-textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+.asc-textarea--tall { min-height: 220px; }
+.asc-select {
+  appearance: none; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--hd-gold) 50%),
+                    linear-gradient(135deg, var(--hd-gold) 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+
+/* ═══ §THE COMPOSER ════════════════════════════════════════ */
+.vt-cmpbg {
+  position: fixed; inset: 0; z-index: 1600;
+  background: rgba(5, 3, 14, .74); backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity var(--hd-fast);
+}
+.vt-cmpbg.is-on { opacity: 1; }
+.vt-cmpbg[hidden] { display: none; }
+.vt-cmp {
+  position: fixed; z-index: 1700; top: 0; right: 0; bottom: 0;
+  width: min(620px, 100%);
+  display: flex; flex-direction: column;
+  background: var(--hd-black); color: var(--hd-ink-n);
+  border-left: 1px solid rgba(167, 139, 250, .24);
+  transform: translateX(100%);
+  transition: transform var(--hd-slow);
+}
+.vt-cmp.is-on { transform: none; }
+.vt-cmp[hidden] { display: none; }
+.vt-cmp__top {
+  display: flex; align-items: center; gap: 14px;
+  padding: 20px clamp(18px, 2.4vw, 34px);
+  border-bottom: 1px solid rgba(167, 139, 250, .12);
+}
+.vt-cmp__body {
+  flex: 1 1 auto; overflow-y: auto;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  padding: clamp(18px, 2.4vw, 34px);
+  align-content: start;
+}
+.vt-cmp__foot {
+  display: flex; flex-wrap: wrap; gap: 9px;
+  padding: 16px clamp(18px, 2.4vw, 34px);
+  border-top: 1px solid rgba(167, 139, 250, .12);
+}
+.vt-f { display: grid; gap: 7px; align-content: start; min-width: 0; }
+.vt-f--wide { grid-column: 1 / -1; }
+.vt-hint { font-size: 11.5px; line-height: 1.55; color: var(--hd-ink-n3); }
+.vt-msg { grid-column: 1 / -1; display: none; padding: 11px 14px; font-size: 12.5px; line-height: 1.5; }
+.vt-msg.is-on { display: block; }
+.vt-msg.is-warn { background: rgba(167, 139, 250, .1); border-left: 2px solid var(--hd-gold); color: var(--hd-ink-n); }
+.vt-msg.is-bad { background: rgba(212, 121, 106, .1); border-left: 2px solid #d4796a; color: #e6b4aa; }
+.vt-prev {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 108px minmax(0, 1fr);
+  gap: 14px; align-items: center;
+  padding: 12px; background: var(--hd-black-2); border: 1px solid rgba(167, 139, 250, .12);
+}
+.vt-prev[hidden] { display: none; }
+.vt-prev img { width: 108px; height: 66px; object-fit: cover; background: #000; }
+.vt-prev img[hidden] { display: none; }
+.vt-prev__meta { display: grid; gap: 5px; min-width: 0; }
+.vt-prev__meta b { font-family: var(--hd-display); font-weight: 400; font-size: 18px; }
+.vt-prev__meta span { font-size: 11px; color: var(--hd-ink-n3); }
+.vt-stars { display: flex; align-items: center; gap: 5px; }
+.vt-star {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  font-size: 18px; color: var(--hd-ink-n3);
+  transition: color var(--hd-fast), transform var(--hd-fast);
+}
+.vt-star:hover { transform: scale(1.12); }
+.vt-star.is-on { color: var(--hd-gold); }
+.vt-stars .asc-btn { margin-left: 8px; }
+.vt-togs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 9px; }
+.vt-togs .asc-btn.is-on { border-color: var(--hd-gold); color: var(--hd-gold-lit); }
+
+/* ═══ §THE CAPTURE PAGE ════════════════════════════════════
+   One field and one button, on a page with no hero: a
+   photograph above them would put the field below the fold on a
+   phone, and this page exists to be used from a phone.
+
+   Every selector here is .vt-cap / .vt-bulk, which is the
+   Entertainment Studio's own namespace. Nothing in this block
+   reaches the other six documents that link this sheet. */
+.vt-cap {
+  /* .hd-main carries margin-top: calc(var(--hd-top) * -1) so a hero
+     starts at y=0 under the floating bar. This page has no hero, so
+     it has to pay that height back itself — at 390px the bar is 68px
+     tall and a plain 42px of padding put the heading UNDERNEATH it.
+     Measured, not guessed: --hd-top is 90px here and 68px on a phone. */
+  padding-top: calc(var(--hd-top) + clamp(28px, 4vw, 56px));
+  padding-bottom: clamp(42px, 7vw, 92px);
+  /* One screen, nothing to scroll: the band ends exactly at the fold
+     and the footer sits just below it, instead of floating in the
+     middle of an empty page. svh, never vh or dvh — vh is iOS's
+     LARGE viewport and dvh re-lays-out on every URL-bar transition. */
+  min-height: 100svh;
+}
+/* .hd-band already pays the --hd-gut side padding, and .vt-cap
+   only overrides the block half of that shorthand, so this is a
+   measure inside the gutter rather than a second one. */
+.vt-cap__in { width: min(760px, 100%); margin-inline: auto; }
+.vt-cap__lede { margin: 14px 0 0; max-width: 56ch; }
+.vt-cap__lede b { color: var(--hd-acc); font-weight: 400; }
+
+.vt-cap__form {
+  display: flex; flex-wrap: nowrap; gap: 10px; align-items: stretch;
+  margin-top: clamp(22px, 3vw, 34px);
+}
+/* In a wrapping flex row an item breaks to a new line before it
+   shrinks. nowrap plus min-width:0 makes the field give way
+   instead, which is what keeps the button beside it at every
+   width down to 320px. */
+.vt-cap__in1 { flex: 1 1 auto; min-width: 0; font-size: 16px; }
+.vt-cap__go { flex: 0 0 auto; }
+
+.vt-cap__msg { min-height: 1.4em; margin: 10px 0 0; font-size: 12.5px; color: var(--hd-fg-3); }
+.vt-cap__msg.is-good { color: var(--hd-acc); }
+.vt-cap__msg.is-warn { color: #c4b5fd; }
+.vt-cap__msg.is-bad { color: #e6b4aa; }
+
+.vt-cap__done { margin-top: clamp(28px, 4vw, 44px); }
+.vt-cap__list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 1px;
+  background: var(--hd-line-2); border-block: 1px solid var(--hd-line-2); }
+.vt-cap__row {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 12px; align-items: center;
+  padding: 10px 2px; background: var(--hd-bg);
+}
+.vt-cap__art { width: 62px; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.vt-cap__art img { width: 100%; height: 100%; object-fit: cover; }
+.vt-cap__none { display: grid; place-items: center; width: 100%; height: 100%;
+  color: var(--hd-fg-3); opacity: .5; }
+/* min-width:0 on the grid ITEM, not just the text: a grid item's
+   min-width is auto, so a long YouTube title would widen the
+   column rather than ellipsing inside it. */
+.vt-cap__say { min-width: 0; display: grid; gap: 2px; }
+.vt-cap__say b {
+  font-weight: 400; font-size: 14px; color: var(--hd-fg);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vt-cap__say i {
+  font-style: normal; font-size: 11px; color: var(--hd-fg-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vt-cap__sel { max-width: 210px; font-size: 12px; padding-block: 7px; }
+.vt-cap__hint { margin: 10px 0 0; font-size: 11.5px; color: var(--hd-fg-3); }
+
+/* ── Bulk import ── */
+.vt-bulk { margin-top: clamp(32px, 5vw, 52px); border-top: 1px solid var(--hd-line); }
+.vt-bulk__sum {
+  padding: 16px 0 0; cursor: pointer; list-style: none;
+  font-family: var(--hd-display); font-size: 19px; color: var(--hd-fg-2);
+  transition: color var(--hd-fast);
+}
+.vt-bulk__sum::-webkit-details-marker { display: none; }
+.vt-bulk__sum::before { content: '＋ '; color: var(--hd-acc); }
+.vt-bulk[open] .vt-bulk__sum::before { content: '– '; }
+.vt-bulk__sum:hover, .vt-bulk__sum:focus-visible { color: var(--hd-acc); }
+.vt-bulk__body { padding-top: 14px; }
+.vt-bulk__lede { margin: 0 0 12px; font-size: 13px; }
+.vt-bulk__acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+.vt-bulk__note { font-size: 12px; color: var(--hd-fg-3); }
+.vt-bulk__note.is-good { color: var(--hd-acc); }
+.vt-bulk__note.is-warn { color: #c4b5fd; }
+.vt-bulk__note.is-bad { color: #e6b4aa; }
+
+.vt-bulk__list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 1px;
+  background: var(--hd-line-2); border-block: 1px solid var(--hd-line-2);
+  max-height: 46vh; overflow-y: auto; }
+.vt-bulk__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+  align-items: center; padding: 9px 2px; background: var(--hd-bg);
+}
+.vt-bulk__row.is-dupe { opacity: .5; }
+.vt-bulk__t { min-width: 0; display: grid; gap: 2px; font-size: 13.5px; }
+.vt-bulk__t i {
+  font-style: normal; font-size: 11px; color: var(--hd-fg-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vt-bulk__dupe {
+  margin-left: 8px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--hd-acc); font-weight: 400;
+}
+.vt-bulk__skip { font-size: 11px; color: var(--hd-fg-3); }
+.vt-bulk__sel { max-width: 210px; font-size: 12px; padding-block: 7px; }
+.vt-bulk__warn {
+  margin: 16px 0 0; padding: 11px 14px; font-size: 12px; line-height: 1.6;
+  color: var(--hd-fg-2);
+  background: rgba(167, 139, 250, .07); border-left: 2px solid var(--hd-line);
+}
+.vt-bulk__warn b { color: var(--hd-acc); font-weight: 400; }
+
+@media (max-width: 719px) {
+  /* 16px is the floor: anything smaller and iOS Safari zooms the
+     page in on focus and never zooms back out. */
+  .vt-cap__in1, .vt-cap__sel, .vt-bulk__sel, #capBulkIn { font-size: 16px; }
+  /* A tab is a tap target on a phone, so it gets the height even
+     though its type stays small. */
+  .hd-tabs .hd-tab { padding-block: 10px 12px; }
+  .vt-cap__row { grid-template-columns: 52px minmax(0, 1fr); row-gap: 8px; }
+  .vt-cap__art { width: 52px; }
+  .vt-cap__sel { grid-column: 1 / -1; max-width: none; }
+  .vt-bulk__row { grid-template-columns: minmax(0, 1fr); row-gap: 7px; }
+  .vt-bulk__sel { max-width: none; }
+}
+
+/* ═══ §THE REVEAL ══════════════════════════════════════════
+   Cards arrive. The clock lives in asclepion-ui.js, in a closure,
+   so a cloud pull that re-creates every element hands the new
+   ones a NEGATIVE --t and the entrance RESUMES rather than
+   replaying from zero.
+
+   animation-fill-mode is BACKWARDS, not both: `both` ends on
+   `transform: none`, which outranks a hover rule forever and
+   silently kills the lift on every card for the life of the page. */
+.asc-rvl.is-intro {
+  animation: hd-rise .58s var(--hd-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 26ms + var(--t, 0ms));
+}
+@keyframes hd-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ═══ §INJECTED CHROME ═════════════════════════════════════
+   Four other scripts put fixed furniture on this page, and all
+   four of them land somewhere this design is using.
+
+   topbar.js's launcher is `fixed; top:14px; left:14px` — exactly
+   where the HD monogram goes. It is not dropped, because it
+   carries the cross-app navigation, the sync dot and the CONTINUE
+   recorder; it is moved to the bar's right end and re-cut as a
+   gold hairline control so it reads as part of this house. */
+.tb-launcher {
+  top: max(26px, env(safe-area-inset-top)) !important;
+  left: auto !important;
+  right: var(--hd-gut) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding: 6px 8px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tb-launcher:hover { transform: none !important; }
+.tb-launcher-mark {
+  background: transparent !important;
+  border: 1px solid rgba(167, 139, 250, .4) !important;
+  color: var(--hd-gold) !important;
+  border-radius: 50% !important;
+  width: 30px !important; height: 30px !important;
+  font-size: 11px !important;
+}
+.tb-launcher-text { display: none !important; }
+.tb-launcher-chevron { display: none !important; }
+html[data-ground="sepia"] .tb-launcher-mark {
+  border-color: rgba(167, 139, 250, .3) !important;
+  color: var(--hd-gold) !important;
+}
+
+/* trash.js, shrink-banner.js and save-state.js all sit at
+   left:16px bottom:16px and are all cut for a dark ground. They
+   stay where they are; the gutter is empty there in every view. */
+.trsh-wrap, #saveStateRail, #dataRail { z-index: 840 !important; }
+
+/* The Gaming way in. It borrows .hd-vid--add’s dashed outline
+   from the game page’s own video rail rather than inventing a
+   second "add" vocabulary, and it sits as the first cell of the
+   grid — where a game would sit.
+
+   NO grid-column span. It had `span 4` for the twelve-column
+   mosaic; in the uniform grid that stretched it across four
+   thumbnails. One cell, one tile, same as everything beside it. */
+.hd-addgame {
+  min-height: 100%;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 8px; padding: clamp(16px, 1.5vw, 28px);
+  border: 1px dashed var(--hd-line);
+  background: var(--hd-bg-2);
+  color: var(--hd-fg-2);
+  text-align: left;
+  transition: color var(--hd-fast), border-color var(--hd-fast),
+              background var(--hd-fast), transform var(--hd-fast);
+}
+.hd-addgame__mark { color: var(--hd-acc); opacity: .8; }
+.hd-addgame__t {
+  font-family: var(--hd-display); font-size: 21px; line-height: 1.2; color: var(--hd-fg);
+}
+.hd-addgame__d { font-size: 11.5px; line-height: 1.55; color: var(--hd-fg-3); max-width: 28ch; }
+.hd-addgame:hover {
+  transform: translateY(-3px);
+  border-color: var(--hd-acc-lit); color: var(--hd-fg);
+  background: var(--hd-bg-3);
+}
+.hd-addgame:hover .hd-addgame__mark { opacity: 1; }
+.hd-empty + .hd-grid { margin-top: 4px; }
+
+/* ═══ §RESPONSIVE ══════════════════════════════════════════ */
+@media (max-width: 1279px) {
+  :root { --hd-top: 78px; }
+  /* A FIFTH LINK. The pill is one row of tracked caps between 899
+     and 1280, and it was already within a pixel of its own
+     max-width at 900: five links plus the ~160px wordmark, six
+     gaps and the side padding come to about 700px against a
+     calc(100% - 200px) cap that IS 700px at 900. 900 is one pixel
+     above the burger breakpoint, so there is no menu to fall back
+     on. Required, not cosmetic. */
+  .hd-pill { max-width: calc(100% - 120px); gap: clamp(12px, 1.4vw, 34px); }
+  .hd-pill__side { gap: clamp(12px, 1.4vw, 34px); }
+  .hd-credo { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .hd-phero__say { max-width: 72%; }
+  .hd-hcard { width: min(34vw, 330px); }
+}
+
+@media (max-width: 1023px) {
+  /* The mosaic stops being a mosaic. Six shapes fighting for
+     twelve columns at 900px produces slivers, not a composition. */
+  .hd-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(180px, auto);
+  }
+  .hd-card--feature { grid-column: span 2; grid-row: span 1; }
+  .hd-card--tall, .hd-card--wide, .hd-card--row { grid-column: span 1; grid-row: span 1; }
+  .hd-card--row .hd-card__hit { grid-template-columns: 38% minmax(0, 1fr); }
+
+  /* The split hero stacks. It keeps the full viewport — the hero
+     is full-viewport on every page and this is a page — with the
+     artwork taking the top half and the words the bottom. */
+  .hd-gsplit { grid-template-columns: minmax(0, 1fr); grid-template-rows: 46% minmax(0, 1fr); }
+  .hd-gsplit__join {
+    background: linear-gradient(180deg, rgba(11, 7, 24, .38) 0%, rgba(11, 7, 24, 0) 22%),
+                linear-gradient(0deg, var(--hd-bg) 0%, rgba(11, 7, 24, 0) 34%);
+  }
+  .hd-gsplit__say { padding: clamp(20px, 3vw, 38px) var(--hd-phero-gut); justify-content: flex-start; }
+  .hd-head { grid-template-columns: minmax(0, 1fr); }
+  .hd-head__r { text-align: left; }
+}
+
+@media (max-width: 899px) {
+  /* THE PILL BECOMES THE MENU. The links do not fit beside the
+     wordmark and must not shrink into illegibility, so they drop
+     under it and the pill grows into a card. Re-ordered, because
+     the left half is markup-first and would otherwise open ABOVE
+     the brand it belongs under. */
+  .hd-burger { display: block; }
+  .hd-topdiv { display: none; }
+  /* AND .hd-top STOPS CENTRING ITS CHILDREN. It is a 68px-tall flex
+     row with `align-items: center`, which is right for a pill that
+     never changes height — and wrong the moment the burger turns that
+     pill into a 252px menu card. Centred, the extra 184px is split
+     evenly, so the menu opened 92px ABOVE the top of the screen and
+     took the wordmark and the first link with it. Measured at 390x844
+     on both studios, which is how it was found: the two pages share
+     this stylesheet, so one line fixes both.
+     `flex-start` only below 899px — above it the pill is
+     absolutely positioned and takes no part in this alignment. */
+  .hd-top { align-items: flex-start; padding-top: 14px; }
+
+  /* THE PILL STOPS BEING CENTRED. Absolutely centred it takes no
+     space in the flex row, so the search glyph and the burger laid
+     out UNDERNEATH it and the glyph could not be reached. Put back
+     in the flow and left-aligned, the actions get the space that is
+     left — which is also just what a phone bar looks like. */
+  .hd-pill {
+    position: static; transform: none;
+    flex-wrap: wrap; row-gap: 0;
+    margin-right: auto;
+    max-width: calc(100% - 104px);
+    border-radius: 22px;
+  }
+  /* Obvious on a touch screen, and the row it sits in is the one
+     row a phone has no space in. */
+  .hd-phero__scroll { display: none; }
+  .hd-brand { order: 0; }
+  .hd-pill__side {
+    order: 1; flex: 0 0 100%;
+    flex-direction: column; align-items: stretch; gap: 0;
+    max-height: 0; overflow: hidden; opacity: 0;
+    transition: max-height var(--hd-slow), opacity var(--hd-fast);
+  }
+  #hdNavR { order: 2; }
+  body.hd-menu-on .hd-pill__side { max-height: 220px; opacity: 1; }
+  body.hd-menu-on .hd-pill { border-radius: 20px; }
+  .hd-pill a { padding: 13px 4px; border-top: 1px solid rgba(167, 139, 250, .12); }
+  .hd-pill a::after { display: none; }
+  .hd-brand::after { display: none; }
+
+  /* The hero stacks into one column: words, card, copy, chips. */
+  .hd-phero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; }
+  .hd-phero__say { grid-column: 1; grid-row: 1; max-width: none; }
+  .hd-hcard { grid-column: 1; grid-row: 3; justify-self: start; width: min(100%, 380px); margin-bottom: 18px; }
+  .hd-phero__c { grid-column: 1; grid-row: 4; max-width: 46ch; margin-bottom: 16px; }
+  .hd-chips { grid-column: 1; grid-row: 5; justify-self: start; justify-content: flex-start; max-width: none; }
+
+  .hd-ways { grid-template-columns: 1fr; }
+  .hd-way { aspect-ratio: 3.4 / 1; }
+  .hd-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; }
+  .hd-vid { flex-basis: 218px; }
+  /* The article page and its bar share the hero's tighter inset
+     rather than the page gutter: a measured column of prose does
+     not want 7vw of margin on a 900px screen. */
+  .hd-art__page,
+  .hd-tb__in { padding-left: var(--hd-phero-gut); padding-right: var(--hd-phero-gut); }
+  /* One line of 10px caps at .18em needs ~640px. Below that the footer
+     has to stack rather than break mid-phrase. */
+  .hd-foot { flex-wrap: wrap; gap: 12px 20px; }
+  .hd-foot__orn { margin: 0; order: 3; }
+  .hd-foot__right { margin-left: auto; }
+}
+
+@media (max-width: 719px) {
+  :root { --hd-top: 68px; --hd-gap: 8px; }
+  .hd-word { font-size: 12px; letter-spacing: .24em; }
+  .hd-mono { width: 22px; }
+  /* Clears trash.js / save-state.js / shrink-banner.js, all of
+     which pin themselves to left:16px bottom:16px. */
+  /* Clears #dataRail — measured at 726-756 on a 844-tall phone —
+     and the add button at the bottom right. Guessed twice before
+     measuring; the rail is not where its CSS says because three
+     scripts stack in that corner. The hero is a full screen tall
+     and can spare the room. */
+  .hd-phero { padding-bottom: 132px; }
+  .hd-phero__t { font-size: clamp(30px, 9.6vw, 52px); }
+  .hd-phero__e { white-space: normal; }
+  .hd-chips { gap: 6px; }
+  .hd-chip2 { padding: 9px 12px; font-size: 10px; }
+  /* ═══ ONE BIG CARD PER ROW ════════════════════════════════
+     Every shape becomes the `grid` shape: art on top at 16/10,
+     the words underneath on the band's own ground. The four
+     other shapes exist to COMPOSE a twelve-column mosaic, and
+     there is no mosaic at this width — at 390px they were four
+     different ways of being one column, one of which printed a
+     title over a photograph. Damian reads this page on a phone
+     and could not tell what he was about to tap.
+
+     Collapsed in CSS, not in card(): the renderer keeps emitting
+     one shape per mosaic slot, so nothing has to know the
+     viewport and turning the phone needs no repaint.
+
+     SCOPED TO .hd-archive, AND THAT IS LOAD-BEARING. This sheet
+     dresses seven pages. larder.html and resource-views.js emit
+     .hd-card--grid and .hd-grid of their own, and an unscoped
+     one-column rule here would quietly collapse the Larder's and
+     the Resource Studio's phone grids too. .hd-archive is on
+     every band this studio paints and on none of those pages. */
+  .hd-archive .hd-mosaic {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    gap: clamp(14px, 3.6vw, 22px);
+    margin-bottom: clamp(14px, 3.6vw, 22px);
+  }
+  /* THE OTHER SIX PAGES KEEP THEIR TWO COLUMNS. This line is not
+     a leftover — scoping the rule below to .hd-archive without it
+     is a regression, and the test caught it: larder, resource,
+     promptarium, asclepion and both palaestra pages all draw
+     .hd-grid, and with no phone rule at all they fall back to the
+     base `minmax(214px, 1fr)`, which fits exactly one column at
+     390px. The scoped rule after it is more specific and wins
+     inside the Entertainment Studio. */
+  .hd-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .hd-archive .hd-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(14px, 3.6vw, 22px);
+  }
+  .hd-archive .hd-card--feature,
+  .hd-archive .hd-card--tall,
+  .hd-archive .hd-card--wide,
+  .hd-archive .hd-card--row { grid-column: span 1; grid-row: span 1; }
+
+  /* The hit area stops being a two-column grid (row) and stops
+     being the positioning context for an overlay (the other
+     three). One box, two children, stacked. */
+  .hd-archive .hd-card--row .hd-card__hit { display: block; background: var(--hd-bg-2); }
+  .hd-archive .hd-card--feature .hd-card__hit,
+  .hd-archive .hd-card--tall .hd-card__hit,
+  .hd-archive .hd-card--wide .hd-card__hit { border-color: var(--hd-line-2); }
+
+  /* The art comes back into the flow at the grid shape's
+     proportion. `height:100%` was what made the row shape's art
+     fill a side column, and it has nothing to fill now. */
+  .hd-archive .hd-card--feature .hd-card__art,
+  .hd-archive .hd-card--tall .hd-card__art,
+  .hd-archive .hd-card--wide .hd-card__art,
+  .hd-archive .hd-card--row .hd-card__art {
+    position: static; inset: auto; height: auto; aspect-ratio: 16 / 10;
+  }
+  /* The scrim existed to make words legible ON a picture. No
+     words are on a picture here. */
+  .hd-archive .hd-card--feature .hd-card__art::after,
+  .hd-archive .hd-card--tall .hd-card__art::after,
+  .hd-archive .hd-card--wide .hd-card__art::after { display: none; }
+
+  /* The body: static, under the art, no gradient, and inheriting
+     the band's --hd-fg instead of being light-on-photo. */
+  .hd-archive .hd-card--feature .hd-card__body,
+  .hd-archive .hd-card--tall .hd-card__body,
+  .hd-archive .hd-card--wide .hd-card__body,
+  .hd-archive .hd-card--row .hd-card__body,
+  .hd-archive .hd-card--grid .hd-card__body {
+    position: static; inset: auto;
+    display: block;
+    padding: 15px 16px 18px;
+    background: none;
+    color: inherit;
+  }
+  /* The three on-photo inks go back to the ground's own. They
+     resolve to the same values under .hd-night, which is every
+     route today — these are for the .hd-sepia block that is
+     still defined and waiting. */
+  .hd-archive .hd-card--feature .hd-card__meta,
+  .hd-archive .hd-card--tall .hd-card__meta,
+  .hd-archive .hd-card--wide .hd-card__meta { color: var(--hd-acc); }
+  .hd-archive .hd-card--feature .hd-card__sub,
+  .hd-archive .hd-card--tall .hd-card__sub,
+  .hd-archive .hd-card--wide .hd-card__sub { color: var(--hd-fg-2); }
+  .hd-archive .hd-card--feature .hd-card__url,
+  .hd-archive .hd-card--tall .hd-card__url,
+  .hd-archive .hd-card--wide .hd-card__url { color: var(--hd-fg-3); }
+  .hd-archive .hd-card--feature .hd-card__rate i { background: var(--hd-line); }
+
+  /* ONE type scale for all five shapes, a step up from the
+     desktop grid card's 17.5px: this is the only card on the
+     page now and it has the whole column. Three lines, because
+     there is no picture underneath for a fourth to sit on. */
+  .hd-archive .hd-card__title { font-size: 19.5px; -webkit-line-clamp: 3; }
+  .hd-archive .hd-card__meta { font-size: 10.5px; letter-spacing: .18em; }
+  .hd-archive .hd-card__sub,
+  .hd-archive .hd-card__url { font-size: 12.5px; }
+
+  /* The facts the narrow shapes had to drop come back — there is
+     a full-width column for them now. */
+  .hd-archive .hd-card--wide .hd-card__sub,
+  .hd-archive .hd-card--row .hd-card__sub { display: block; }
+  .hd-archive .hd-card--row .hd-card__rate { display: flex; }
+  .hd-archive .hd-card--feature .hd-card__rate,
+  .hd-archive .hd-card--tall .hd-card__rate,
+  .hd-archive .hd-card--wide .hd-card__rate { max-width: none; }
+
+  /* …and the arrow goes, exactly as it already does on the grid
+     shape: the whole tile is the target. */
+  .hd-archive .hd-card .hd-arrow { display: none; }
+
+  /* A thumb-sized control. .hd-card__acts is already opacity:1
+     further down this block; this is the size, scoped to the
+     card so the four other studios' .hd-chip is untouched. */
+  .hd-card__acts { top: 10px; right: 10px; gap: 7px; }
+  .hd-card__acts .hd-chip { width: 38px; height: 38px; font-size: 14px; }
+  .hd-foot { flex-wrap: wrap; gap: 14px 20px; }
+  .hd-foot__orn { margin: 0; order: 3; }
+  .vt-cmp__body { grid-template-columns: 1fr; }
+  .vt-cmp, .asc-sheet { width: 100%; }
+  .asc-sheet { border-left: 0; }
+  .hd-cols { grid-template-columns: minmax(0, 1fr); }
+  .hd-gsplit { grid-template-rows: 40% minmax(0, 1fr); }
+
+  /* The banner's headline and its button stop competing for one
+     line and take one each. */
+  .hd-feed__banner { flex-direction: column; align-items: stretch; gap: 20px; padding: 26px 22px; }
+  .hd-feed__cta { margin-left: 0; padding: 15px 20px; }
+  .hd-feed__hit { gap: 16px; }
+  .hd-feed__art { width: 84px; }
+  /* A wrapping flex row breaks these mid-phrase in a 240px column —
+     "By / Damian", "5 mins / ago". Holding each fact together is
+     enough; all three still fit on one line at 390. */
+  .hd-feed__by { gap: 8px; font-size: 10px; }
+  .hd-feed__by > span, .hd-feed__by i { white-space: nowrap; }
+  /* And the foot's two links stop pinning to opposite edges, where
+     the right one runs under the add button. */
+  .hd-art__foot { gap: 16px 22px; }
+  .hd-art__del { margin-left: 0; }
+  /* Same clearance the hero takes: #dataRail and the add button
+     both land in the bottom corners of a phone. */
+  .hd-art { padding-bottom: 132px; }
+  .hd-art__page { padding-top: 26px; }
+  .hd-art__title { font-size: clamp(29px, 8.4vw, 44px); }
+  /* JUSTIFIED PROSE NEEDS WIDTH. In a 340px column it opens
+     rivers between the words and hyphenates every third line, so
+     the one place this design justifies text is also the one
+     place that has to stop doing it. */
+  .hd-art__body { text-align: left; hyphens: none; }
+
+  /* Every control a thumb has to find is at least 44px. */
+  .hd-chip { width: 34px; height: 34px; }
+  .hd-tb__in { gap: 3px; padding-top: 7px; padding-bottom: 7px; }
+  .hd-tb__b { width: 36px; height: 36px; }
+  .hd-card__acts { opacity: 1; }
+  .hd-vid__edit, .hd-gsplit__setart { opacity: 1; }
+  .hd-iconbtn, .hd-burger { width: 44px; height: 44px; }
+  .hd-fab { width: 50px; height: 50px; }
+  .tb-launcher { right: var(--hd-gut) !important; top: max(13px, env(safe-area-inset-top)) !important; }
+}
+
+/* A pointer that cannot hover gets every affordance permanently,
+   whatever the width — a tablet is not a phone but it has no
+   hover either. */
+@media (hover: none) {
+  .hd-card__acts, .hd-vid__edit, .hd-gsplit__setart { opacity: 1; }
+}
+
+/* ═══ §REDUCED MOTION ══════════════════════════════════════
+   Everything that moves, stops. Colour and the focus ring stay:
+   they are feedback, not decoration. */
+/* ═══ §TOUCH ══════════════════════════════════════════════
+   ANY FIELD UNDER 16px ZOOMS iOS SAFARI IN, AND IT NEVER ZOOMS BACK
+   OUT. `.hd-util__sel select` is 10.5px, which is right for a caption
+   on a desktop and wrong the moment it is tapped: the page comes back
+   magnified and stays that way for the rest of the visit.
+
+   Found on the Self-Care Studio and fixed here, which fixes it on the
+   Entertainment Studio and Prompt Studio at the same time — this sheet
+   serves all three now. That is the payoff of sharing, and the reason
+   an edit here means bumping `?v=` on all three pages.
+
+   16px is bigger than the caption wants, so the letterspacing comes
+   off with it: the tracking is what made 10.5px legible, and at 16px
+   it is what would make the line wrap. `.hd-util` already wraps, so a
+   taller control bar on a phone is the whole cost.
+
+   Pointer type is the better signal for a touch target; width is the
+   one actually available in a media query, so both are asked. */
+@media (pointer: coarse) {
+  .hd-util__sel select {
+    font-size: 16px; letter-spacing: .04em; text-transform: none;
+    padding: 8px 20px 8px 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hd-card__hit:hover, .hd-way:hover, .hd-col:hover, .hd-addgame:hover { transform: none; }
+  .hd-card__hit:hover .hd-card__img, .hd-way:hover .hd-way__img { transform: none; }
+  .hd-feed__cta:hover { transform: none; }
+  .hd-feed__hit:hover .hd-feed__art img { transform: none; }
+  .hd-feed__hit:hover, .hd-feed__hit:focus-visible { padding-left: 0; }
+  /* The parallax is not written at all under reduced motion (the
+     handler returns before it sets a property), but the SCALE has
+     to stay or the pre-scaled plate would snap back and expose the
+     edge it exists to cover. Only the travel is removed. */
+  .hd-phero__img, .hd-gsplit__img { transform: scale(1.12) !important; }
+  .hd-phero__say, .hd-hcard, .hd-phero__c, .hd-chips,
+  .hd-phero__rule, .hd-gsplit__say > * { opacity: 1 !important; transform: none !important; }
+}
+
+/* ═══ §THE MAIN PAGE — 2026-10-23 ══════════════════════════
+   Three pages now: Main, Capture, About. Main stacks, under the
+   hero, the dashboard callout (every game), two collapsible
+   databases — Favorites and Live Streams — and the Media Library.
+   After Damian's Notion reference, Downloads/2cdc851a….jpg.
+
+   EVERYTHING HERE IS SCOPED to classes only this studio emits:
+   .hd-mainp, .hd-dash, .hd-db and .hd-card--vt. This sheet dresses
+   seven pages, and the Larder and the Resource Studio draw .hd-card
+   and .hd-grid of their own — see scoping_a_shared_rule_removes_it. */
+.hd-mainp { --hd-card-bg: #1c1640; --hd-rate: #8e463f; }
+
+/* — the dashboard callout — */
+.hd-dash {
+  background: var(--hd-bg-2);
+  border: 1px solid var(--hd-line-2);
+  border-radius: 14px;
+  padding: clamp(16px, 1.6vw, 24px) clamp(16px, 1.8vw, 28px);
+  box-shadow: 0 1px 0 rgba(236, 232, 255, .03) inset, 0 18px 40px -24px rgba(0, 0, 0, .7);
+}
+.hd-dash__head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.hd-dash__mark, .hd-db__mark { display: inline-grid; place-items: center; color: var(--hd-gold); }
+.hd-dash__t {
+  font-size: 11px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--hd-fg);
+}
+.hd-dash__head .hd-db__n { margin-left: auto; }
+.hd-dash__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px;
+}
+.hd-dash__game {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 7px 10px 7px 7px; border-radius: 9px;
+  background: none; border: 0; text-align: left; cursor: pointer;
+  color: var(--hd-fg); font: inherit;
+  transition: background-color var(--hd-fast), transform var(--hd-fast);
+}
+.hd-dash__game:hover { background-color: rgba(167, 139, 250, .08); }
+.hd-dash__game:active { transform: translateY(1px); }
+.hd-dash__game:focus-visible { outline: 1px solid var(--hd-acc); outline-offset: 1px; }
+.hd-dash__art {
+  flex: 0 0 auto; display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 7px; overflow: hidden;
+  background: var(--hd-black); border: 1px solid var(--hd-line-2);
+  color: var(--hd-gold); font-size: 16px;
+}
+.hd-dash__art img { width: 100%; height: 100%; object-fit: cover; }
+.hd-dash__name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--hd-display); font-size: 19px; line-height: 1.2;
+}
+.hd-dash__add .hd-dash__art { border-style: dashed; border-color: var(--hd-line); }
+.hd-dash__add .hd-dash__name { color: var(--hd-fg-2); }
+
+/* — a database: a heading that folds, and its body — */
+.hd-db { margin-top: clamp(40px, 4.4vw, 76px); }
+.hd-db__head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 0 14px; margin-bottom: clamp(16px, 1.8vw, 26px);
+  border-bottom: 1px solid var(--hd-line);
+  list-style: none; cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+}
+.hd-db__head::-webkit-details-marker { display: none; }
+.hd-db__head--still { cursor: default; }
+.hd-db__t {
+  font-family: var(--hd-display); font-weight: 300;
+  font-size: clamp(28px, 2.7vw, 42px); line-height: 1.05; letter-spacing: -.01em;
+  color: var(--hd-fg); transition: color var(--hd-fast);
+}
+.hd-db__n {
+  font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--hd-fg-3);
+}
+.hd-db__chev {
+  margin-left: auto; width: 34px; height: 34px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border: 1px solid var(--hd-line); border-radius: 50%;
+  transition: transform var(--hd-slow), border-color var(--hd-fast);
+}
+.hd-db__chev::before {
+  content: ""; width: 7px; height: 7px; margin-top: -3px;
+  border-right: 1px solid var(--hd-gold); border-bottom: 1px solid var(--hd-gold);
+  transform: rotate(45deg);
+}
+.hd-db:not([open]) .hd-db__chev { transform: rotate(-90deg); }
+.hd-db:not([open]) > .hd-db__head { margin-bottom: 0; }
+summary.hd-db__head:hover .hd-db__t { color: var(--hd-gold-lit); }
+summary.hd-db__head:hover .hd-db__chev { border-color: var(--hd-gold); }
+summary.hd-db__head:active .hd-db__chev { transform: scale(.94); }
+.hd-db:not([open]) summary.hd-db__head:active .hd-db__chev { transform: rotate(-90deg) scale(.94); }
+summary.hd-db__head:focus-visible { outline: 1px solid var(--hd-acc); outline-offset: 6px; }
+.hd-db .hd-group + .hd-group { margin-top: clamp(28px, 3vw, 48px); }
+
+/* — a Favorites category group that folds (vault-views.js foldGroup) —
+   Folded by default, so Favorites reads as an INDEX: the heads sit
+   close together, one hairline apart, and an open group takes its
+   breathing room below its grid rather than above the next head. */
+.hd-db .hd-fold + .hd-fold { margin-top: 0; }
+.hd-fold[open] { padding-bottom: clamp(22px, 2.6vw, 40px); }
+.hd-fold__head {
+  align-items: center;
+  padding: 15px 2px 14px; margin-bottom: 0;
+  list-style: none; cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+}
+.hd-fold__head::-webkit-details-marker { display: none; }
+/* ONE ROW, ALWAYS. .hd-ghead wraps, and on a phone "Music · Dark /
+   Gothic / Horror / Romance" pushed the chevron onto a line of its
+   own. Here only the label wraps; the count and chevron stay put. */
+.hd-fold__head { flex-wrap: nowrap; }
+.hd-fold__head .hd-eyebrow { min-width: 0; line-height: 1.5; }
+.hd-fold__head .hd-util__n { flex: 0 0 auto; white-space: nowrap; }
+.hd-fold[open] > .hd-fold__head { margin-bottom: clamp(12px, 1.3vw, 18px); }
+.hd-fold__head .hd-eyebrow { transition: color var(--hd-fast); }
+.hd-fold__chev {
+  margin-left: auto; width: 26px; height: 26px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border: 1px solid var(--hd-line-2); border-radius: 50%;
+  transition: transform var(--hd-slow), border-color var(--hd-fast);
+}
+.hd-fold__chev::before {
+  content: ""; width: 5px; height: 5px; margin-top: -2px;
+  border-right: 1px solid var(--hd-gold); border-bottom: 1px solid var(--hd-gold);
+  transform: rotate(45deg);
+}
+.hd-fold:not([open]) .hd-fold__chev { transform: rotate(-90deg); }
+.hd-fold__head:hover .hd-eyebrow { color: var(--hd-gold-lit); }
+.hd-fold__head:hover .hd-fold__chev { border-color: var(--hd-gold); }
+.hd-fold__head:active .hd-fold__chev { transform: scale(.92); }
+.hd-fold:not([open]) .hd-fold__head:active .hd-fold__chev { transform: rotate(-90deg) scale(.92); }
+.hd-fold__head:focus-visible { outline: 1px solid var(--hd-acc); outline-offset: 3px; }
+
+/* ═══ §THE DATABASE CARD ═══════════════════════════════════
+   After Pictures/Screenshots/Screenshot 2026-10-23 072643.png:
+   cover on top, then one property per line on a rounded surface.
+   The base .hd-card__hit hover (lift, gold edge, shadow) is kept —
+   only the surface, the radius and the body change. */
+.hd-card--vt .hd-card__hit {
+  display: flex; flex-direction: column;
+  text-align: left;
+  background: var(--hd-card-bg, #1c1640);
+  border-color: rgba(236, 232, 255, .06);
+  border-radius: 12px;
+}
+.hd-card--vt .hd-card__art { aspect-ratio: 16 / 9; flex: 0 0 auto; }
+.hd-card--vt .hd-card__body {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  padding: 14px 16px 16px;
+  font-family: var(--hd-display); color: var(--hd-fg);
+}
+.hd-card__head { display: flex; align-items: flex-start; gap: 9px; width: 100%; }
+.hd-card__ico { flex: 0 0 auto; display: grid; place-items: center; margin-top: 3px; }
+.hd-card--vt .hd-card__title {
+  font-size: 19px; line-height: 1.22; letter-spacing: 0;
+  -webkit-line-clamp: 2;
+}
+.hd-card__desc, .hd-card__fact {
+  display: block; width: 100%;
+  font-size: 15px; line-height: 1.35; color: var(--hd-fg);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hd-card__desc { color: rgba(236, 232, 255, .82); }
+.hd-card__pill {
+  display: inline-block; max-width: 100%;
+  padding: 2px 8px 3px; border-radius: 5px;
+  font-size: 14.5px; line-height: 1.3; color: #f1eeff;
+  background: rgba(167, 139, 250, .32);
+  background: color-mix(in srgb, var(--tint, #a78bfa) 46%, #1c1640);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hd-card--vt .hd-card__url {
+  display: block; width: 100%; margin: 0;
+  font-family: var(--hd-display); font-size: 15px; letter-spacing: 0;
+  color: var(--hd-fg);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hd-card--vt .hd-card__url i { font-style: normal; color: var(--hd-fg-3); }
+.hd-card__stars {
+  display: inline-block; padding: 2px 8px 3px; border-radius: 5px;
+  background: var(--hd-rate, #8e463f); color: #f8ece6;
+  font-family: var(--hd-ui); font-size: 11.5px; letter-spacing: .12em; line-height: 1.5;
+}
+/* A stream says so on its cover, where the eye lands first. */
+.hd-card__live {
+  position: absolute; left: 8px; top: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 8px 3px 7px; border-radius: 4px;
+  background: rgba(7, 5, 18, .8);
+  font-family: var(--hd-ui); font-size: 10px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase; color: #f1eeff;
+  pointer-events: none;
+}
+.hd-card__live i {
+  width: 7px; height: 7px; border-radius: 50%; background: #e0453a;
+  animation: hd-live-pulse 1.8s ease-in-out infinite;
+}
+@keyframes hd-live-pulse { 50% { opacity: .35; } }
+.hd-card--vt .hd-card__acts .hd-chip { border-radius: 7px; }
+
+/* Capture's per-row Live switch sits beside the category select. */
+.vt-cap__ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vt-cap__live.is-on { color: var(--hd-acc); border-color: var(--hd-acc); }
+
+@media (max-width: 719px) {
+  .hd-dash__list { grid-template-columns: minmax(0, 1fr); }
+  .hd-dash__game { min-height: 52px; }
+  .hd-db__chev { width: 40px; height: 40px; }
+  .hd-fold__head { min-height: 48px; padding-top: 10px; padding-bottom: 10px; }
+  .hd-fold__chev { width: 32px; height: 32px; }
+  /* Eight library tabs wrapped to three rows at 390px and the last
+     one sat under the floating +. One row that scrolls sideways,
+     and the scrollbar hidden — the clipped tab at the edge already
+     says there is more. Scoped to Main: other pages' .hd-tabs keep
+     wrapping. */
+  .hd-mainp .hd-tabs {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+    margin-right: calc(var(--hd-gut) * -1); padding-right: var(--hd-gut);
+    scrollbar-width: none;
+  }
+  .hd-mainp .hd-tabs::-webkit-scrollbar { display: none; }
+  .hd-mainp .hd-tab { flex: 0 0 auto; white-space: nowrap; min-height: 44px; align-items: center; }
+  .hd-archive .hd-card--vt .hd-card__title { font-size: 20px; -webkit-line-clamp: 2; }
+  .hd-card--vt .hd-card__desc, .hd-card--vt .hd-card__fact,
+  .hd-archive .hd-card--vt .hd-card__url { font-size: 16px; }
+  .vt-cap__ctl { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-card__live i { animation: none; }
+  .hd-db__chev, .hd-fold__chev { transition: none; }
+}

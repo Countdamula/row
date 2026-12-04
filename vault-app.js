@@ -42,7 +42,17 @@
     // `group` is the MEDIA LIBRARY's tab on the main page. It is
     // set by a button now, not by a hash, so changing tab never
     // scrolls the reader back past Favorites and Live Streams.
-    route: 'main', group: 'all', collection: '', gameId: '', articleId: '',
+    // 2026-12-03: the neon library. `route` is one of library /
+    // group / fav / live (the four LIST pages, one template) or
+    // capture / about / game / article. `page` is the collection on a
+    // group route; `tag` is the lit pill and `sub` the lit tab, both
+    // reset whenever the page changes. `view` is grid or list, and is
+    // the one choice remembered — per device, under vaultlocal:.
+    route: 'library', page: '', tag: 'all', sub: 'all',
+    // Read in boot(), not here: this runs before the IndexedDB shim
+    // has hydrated, when every key still reads as empty.
+    view: 'grid',
+    group: 'all', collection: '', gameId: '', articleId: '',
     // Which section of the main page an old bookmark meant —
     // #/favourites lands on Favorites, #/archive/music on the
     // library. Spent by navigate() once and cleared.
@@ -50,41 +60,19 @@
     q: '', sort: 'shelf'
   };
 
-  // Journal was removed on 2026-09-03 — the route, this nav item,
-  // the mosaic tile that advertised it and every link into it. The
-  // ENTRIES are untouched; the game page's fourth column still
-  // holds them. `#/journal` now falls through parseHash's default
-  // to MAIN, so an old bookmark still lands somewhere real.
-  //
-  // 2026-10-23: THREE PAGES. Favourites, Collections and Games
-  // were folded into Main; a game's own page (and an article) is
-  // reached from Main's dashboard callout, so Main lights up there.
-  var NAV = [
-    { href: '#/', label: 'Main', match: ['main', 'game', 'article'] },
-    { href: '#/capture', label: 'Capture', match: ['capture'] },
-    { href: '#/about', label: 'About', match: ['about'] }
-  ];
+  // The top bar's five places and the sidebar are built in
+  // vault-views.js (topNav / sideNav) — see §THE CHROME there.
 
-  // ONE GROUND, as of 2026-09-03: every route is on the neutral
-  // warm black the About page was already using. The map is kept
-  // rather than deleted because it is the switch — re-grounding a
-  // route is a word here plus a class in the view, and the
-  // .hd-sepia token block is still defined and waiting.
-  //
-  // The bar's own colour is driven by SCROLL, not by this: every
-  // view begins on a full-bleed photograph.
+  // ONE GROUND. The map is the switch: re-grounding a route is a
+  // word here plus a class in the view.
   var GROUND = {
-    main: 'night', capture: 'night', about: 'night', game: 'night', article: 'night'
+    library: 'night', group: 'night', fav: 'night', live: 'night',
+    capture: 'night', about: 'night', game: 'night', article: 'night'
   };
+  // The four routes drawn by the one list template.
+  var LISTY = { library: 1, group: 1, fav: 1, live: 1 };
 
-  // THE ONE ROUTE WITH NO HERO. Every other view opens on the same
-  // full-viewport photograph, which is why the pill bar is
-  // transparent until you have scrolled off it. An article opens
-  // on the ground and on a formatting bar — the reference for it
-  // has no hero, and a screen of scrolling before the first word
-  // would be the wrong thing on a page you write in. So the bar
-  // takes its frosted ground immediately here, and .hd-art puts
-  // back the 90px that .hd-main's negative margin takes away.
+  // Routes that open with no hero.
   var HEROLESS = { article: 1, capture: 1 };
 
   // ── §ROUTING ───────────────────────────────────────────────
@@ -93,55 +81,62 @@
   // real rather than on an empty view.
   function parseHash() {
     var raw = String(location.hash || '').replace(/^#/, '');
-    // #/ IS THE MAIN PAGE.
-    if (!raw || raw === '/') return { route: 'main', group: 'all' };
+    // #/ IS THE LIBRARY.
+    if (!raw || raw === '/') return { route: 'library' };
 
-    // A library tab, by any name it has ever had. 'episodes' is
-    // not a library tab any more — all of it lives in Favorites —
-    // so a bookmark to it lands there instead.
-    var toTab = function (k) {
+    // A collection, by any name it has ever had. 'all' is the
+    // Library; anything unknown lands there too rather than on an
+    // empty page. ASMR & Immersive still resolves — to a page that
+    // says where its entries went.
+    var toGroup = function (k) {
       k = H().tabKey(k || 'all');
-      if (k === 'episodes') return { route: 'main', group: 'all', jump: 'hdFav' };
-      if (k !== 'all' && !H().LIB().some(function (s) { return s.key === k; })) k = 'all';
-      return { route: 'main', group: k, jump: 'hdLib' };
+      if (k === 'all' || !H().GROUPS.concat(H().LIVE()).some(function (g) { return g.key === k; })) {
+        return { route: 'library' };
+      }
+      return { route: 'group', page: k };
     };
 
     if (raw.charAt(0) !== '/') {
-      if (raw === 'favorites' || raw === 'favourites') return { route: 'main', group: 'all', jump: 'hdFav' };
-      return toTab(raw);
+      if (raw === 'favorites' || raw === 'favourites') return { route: 'fav' };
+      if (raw === 'live') return { route: 'live' };
+      return toGroup(raw);
     }
 
     var p = raw.split('/').filter(Boolean);
     switch (p[0]) {
-      case 'main': return { route: 'main', group: 'all' };
-      case 'archive': return toTab(p[1]);
-      case 'games': return toTab('gaming');
+      case 'main': case 'library': return { route: 'library' };
+      case 'c': case 'archive': return toGroup(decodeURIComponent(p[1] || ''));
+      case 'games': return toGroup('gaming');
       case 'game': return { route: 'game', gameId: decodeURIComponent(p[1] || '') };
       case 'article': return { route: 'article', articleId: decodeURIComponent(p[1] || '') };
-      // Both spellings, and both now mean a SECTION of Main.
-      case 'favourites': case 'favorites': case 'live':
-        return { route: 'main', group: 'all', jump: p[0] === 'live' ? 'hdLive' : 'hdFav' };
+      case 'favourites': case 'favorites': return { route: 'fav' };
+      case 'live': return { route: 'live' };
       case 'capture': return { route: 'capture' };
-      // Collections were a cut of the library by category; a
-      // bookmark to one opens the library on the tab that holds it.
-      case 'collections': return toTab('all');
-      case 'collection':
-        return toTab(H().groupKeyOfCat(decodeURIComponent(p[1] || '')));
+      case 'collections': return { route: 'library' };
+      case 'collection': return toGroup(H().groupKeyOfCat(decodeURIComponent(p[1] || '')));
       case 'about': return { route: 'about' };
-      default: return { route: 'main', group: 'all' };
+      default: return { route: 'library' };
     }
   }
 
   function applyHash() {
     var r = parseHash();
+    var was = state.route + '|' + state.page;
     state.route = r.route;
-    // Leaving Main and coming back keeps the library on the tab it
-    // was on; only a hash that NAMES a tab changes it.
-    if (r.jump === 'hdLib') state.group = r.group || 'all';
+    state.page = r.page || '';
+    // A different page starts unfiltered. The search is kept only
+    // when it was carried here on purpose (Enter on a page with no
+    // list) — see the search field's handlers.
+    if (was !== state.route + '|' + state.page) {
+      state.tag = 'all';
+      state.sub = 'all';
+      if (!state.keepQ) state.q = '';
+    }
+    state.keepQ = false;
     state.collection = '';
     state.gameId = r.gameId || '';
     state.articleId = r.articleId || '';
-    state.jump = r.jump || '';
+    state.jump = '';
   }
 
   // ── §PAINT ─────────────────────────────────────────────────
@@ -152,15 +147,13 @@
   // place you had scrolled to.
   function html() {
     switch (state.route) {
-      case 'main': return H().viewMain(state);
       case 'capture': return C().viewCapture();
       case 'about': return H().viewAbout();
       case 'game': return G().view(state.gameId);
       case 'article': return A().view(state.articleId);
-      // The same view as 'main' above, on purpose rather than by
-      // accident: parseHash answers an unknown hash with Main, so
-      // #/journal and every other retired bookmark arrives here.
-      default: return H().viewMain(state);
+      // library, group, fav, live — and, because parseHash answers an
+      // unknown hash with the Library, every retired bookmark too.
+      default: return H().viewPage(state);
     }
   }
 
@@ -230,29 +223,29 @@
   // and the focused sort <select> are all left alone.
   function paintLists() {
     var host = $('hdLists');
-    if (state.route !== 'main' || !host) return repaint();
-    var p = H().mainParts(state);
+    if (!LISTY[state.route] || !host) return repaint();
+    var p = H().pageParts(state);
     var put = function (id, html) { var n = $(id); if (n) n.innerHTML = html; };
-    var words = function (n) { return n + (n === 1 ? ' entry' : ' entries'); };
-    put('hdFavBody', p.fav.html);
-    put('hdFavN', words(p.fav.n));
-    put('hdLiveBody', p.live.html);
-    put('hdLiveN', words(p.live.n));
-    put('hdLibTabs', p.tabs);
-    put('hdLibN', words(p.lib.n));
-    host.innerHTML = p.lib.html;
+    put('msPills', p.pills);
+    put('msTabs', p.tabs);
+    put('msQTok', p.token);
+    host.innerHTML = p.lists;
+    // The sidebar's counts move with a star or a live switch.
+    $('msSideNav').innerHTML = H().sideNav(state);
     revealTabs();
   }
 
-  // On a phone each tab row is one line that scrolls SIDEWAYS, and
-  // a fresh row starts at its left edge — so Music, sixth along,
-  // was lit and off-screen, and so was a music kind in the row
-  // under it. This slides each row (never the page) to its lit tab.
+  // On a phone the pill row and the tab row each scroll SIDEWAYS, and
+  // a fresh row starts at its left edge — so a lit pill eighth along
+  // was lit and off-screen. This slides each row (never the page) to
+  // whatever is lit in it.
   function revealTabs() {
-    var wrap = $('hdLibTabs');
-    if (!wrap) return;
-    wrap.querySelectorAll('.hd-tabs').forEach(function (row) {
-      if (row.scrollWidth <= row.clientWidth) return;
+    ['msPills', 'msTabs'].forEach(function (id) {
+      var row = $(id);
+      if (!row) return;
+      var over = row.scrollWidth > row.clientWidth + 1;
+      row.classList.toggle('is-over', over && row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+      if (!over) return;
       var on = row.querySelector('.is-on');
       if (!on) return;
       var dx = on.getBoundingClientRect().left - row.getBoundingClientRect().left;
@@ -272,10 +265,10 @@
   // that is NOT the clicked one. Its offset before, its offset
   // after, and the difference scrolled by.
   function topAnchor(skipId) {
-    var n = document.querySelectorAll('#vtRoot .hd-card [data-act="star"]');
+    var n = document.querySelectorAll('#vtRoot .ms-card [data-act="star"]');
     for (var i = 0; i < n.length; i++) {
       if (n[i].dataset.id === skipId) continue;
-      var c = n[i].closest('.hd-card');
+      var c = n[i].closest('.ms-card');
       if (!c) continue;
       var t = c.getBoundingClientRect().top;
       if (t > -4) return { shelf: n[i].dataset.shelf, id: n[i].dataset.id, top: t };
@@ -287,9 +280,9 @@
     var a = topAnchor(skipId);
     paint();
     if (!a) return;
-    var n = document.querySelector('#vtRoot .hd-card [data-act="star"][data-shelf="' +
+    var n = document.querySelector('#vtRoot .ms-card [data-act="star"][data-shelf="' +
       cssq(a.shelf) + '"][data-id="' + cssq(a.id) + '"]');
-    var c = n && n.closest('.hd-card');
+    var c = n && n.closest('.ms-card');
     if (!c) return;
     // Measured AFTER the paint, so a card that changed shape —
     // and therefore height — is still corrected for.
@@ -300,35 +293,16 @@
   function paintChrome() {
     var ground = GROUND[state.route] || 'night';
     document.documentElement.setAttribute('data-ground', ground);
-
-    // On a heroless route the bar has body text passing under it
-    // from the first pixel, so it is stuck from the first pixel.
-    // The scroll handler owns `is-stuck` everywhere else and will
-    // not fight this: it only writes when its own idea of the flag
-    // changes, and readScroll() runs after every paint.
     document.body.classList.toggle('hd-heroless', !!HEROLESS[state.route]);
-    if (HEROLESS[state.route]) $('hdTop').classList.add('is-stuck');
-
-    // The pill puts the wordmark in the MIDDLE of the links, so
-    // the nav is painted as two halves either side of it. The
-    // brand itself is static markup and is never re-created.
-    var link = function (n) {
-      var on = n.match.indexOf(state.route) >= 0;
-      return '<a href="' + n.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' +
-        esc(n.label) + '</a>';
-    };
-    // The wordmark sits in the MIDDLE of the links, so an odd
-    // count has to put the extra one on the RIGHT or the brand
-    // drifts left of centre. floor() is the same 2/2 it has
-    // always been for four, and 2/3 for five.
-    var half = Math.floor(NAV.length / 2);
-    $('hdNavL').innerHTML = NAV.slice(0, half).map(link).join('');
-    $('hdNavR').innerHTML = NAV.slice(half).map(link).join('');
-
-    var q = H().allCards().filter(function (d) { return d.queued; }).length;
-    var t = $('hdTonight');
-    t.hidden = !q;
-    t.querySelector('i').textContent = q;
+    // The sidebar and the top bar are painted from the data, so a
+    // count is never stale; the wordmark above them is static.
+    $('msNav').innerHTML = H().topNav(state);
+    $('msSideNav').innerHTML = H().sideNav(state);
+    // The field says where it will search.
+    var page = LISTY[state.route] ? H().pageOf(state) : null;
+    $('msQ').placeholder = page && page.kind !== 'library'
+      ? 'Search ' + page.title + '…' : 'Search stories, music, ASMR…';
+    if (document.activeElement !== $('msQ')) $('msQ').value = state.q;
   }
 
   // ── §THE FORM ──────────────────────────────────────────────
@@ -469,7 +443,7 @@
   // another of is an article. Everywhere else nothing has changed.
   function addHere() {
     if (state.route === 'article') return A().ACTS['new-article']();
-    if (state.group === 'gaming' || state.route === 'game') return G().ACTS['add-game']();
+    if ((state.route === 'group' && state.page === 'gaming') || state.route === 'game') return G().ACTS['add-game']();
     openComposer({});
   }
 
@@ -516,7 +490,8 @@
         s.classList.toggle('is-on', on);
         s.setAttribute('aria-pressed', String(on));
         if (s.classList.contains('asc-btn')) s.textContent = on ? '★ Starred' : '☆ Star it';
-        else s.textContent = on ? '★' : '☆';
+        else if (!s.classList.contains('ms-act')) s.textContent = on ? '★' : '☆';
+        else s.setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites');
       });
 
       // And then, where a star is also a MOVE, the move. The old
@@ -533,7 +508,10 @@
       // both repaint unconditionally for the same reason.
       // On Main a star MOVES the card into Favorites or back out of
       // it, so all three sections are re-cut in place.
-      if (state.route === 'main') return keepPlace(k.id, paintLists);
+      // On Favorites an un-heart takes the card off the page; everywhere
+      // else only the sidebar's count moves.
+      if (state.route === 'fav') return keepPlace(k.id, paintLists);
+      if (LISTY[state.route]) { $('msSideNav').innerHTML = H().sideNav(state); return; }
       // The Starred reading in .hd-reads is the only thing on the
       // About page that a star changes.
       if (state.route === 'about') repaint();
@@ -555,7 +533,7 @@
         var p = m.querySelector('path');
         if (p) p.setAttribute('d', on ? tick : plus);
       });
-      paintChrome();
+      $('msSideNav').innerHTML = H().sideNav(state);
       if (state.route === 'about') repaint();
     },
 
@@ -575,15 +553,33 @@
         b.setAttribute('aria-pressed', String(on));
         b.textContent = on ? '● Live stream' : '○ Live stream';
       });
-      U().toast(on ? 'Moved to Live Streams' : 'Moved back out of Live Streams');
-      if (state.route === 'main') keepPlace(k.id, paintLists);
+      U().toast(on ? 'Marked as a live stream' : 'No longer marked as a live stream');
+      // The card's corner, its Live pill and the Live page all change.
+      if (LISTY[state.route]) keepPlace(k.id, paintLists);
+      else $('msSideNav').innerHTML = H().sideNav(state);
     },
 
-    // The library's tab strip. A button rather than a hash link, so
-    // a tab change re-cuts the library where it stands instead of
-    // scrolling the reader back to the hero.
-    libtab: function (el) {
-      state.group = el.dataset.group || 'all';
+    // The pill row, the tab row and the grid / list switch. Buttons,
+    // not links: narrowing a page must not send the reader back to
+    // the hero, which a hash change would.
+    pill: function (el) {
+      var t = el.dataset.tag || 'all';
+      state.tag = state.tag === t && t !== 'all' ? 'all' : t;
+      if (t === 'all') state.sub = 'all';
+      paintLists();
+    },
+    tab: function (el) {
+      state.sub = el.dataset.sub || 'all';
+      paintLists();
+    },
+    view: function (el) {
+      state.view = el.dataset.view === 'list' ? 'list' : 'grid';
+      try { localStorage.setItem('vaultlocal:view', state.view); } catch (e) {}
+      document.querySelectorAll('#vtRoot [data-act="view"]').forEach(function (b) {
+        var on = b.dataset.view === state.view;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
       paintLists();
     },
 
@@ -631,11 +627,13 @@
       else repaint();
     },
 
-    'clear-q': function () { state.q = ''; repaint(); },
-    sort: function (el) { state.sort = el.value; repaint(); },
+    'clear-q': function () { state.q = ''; $('msQ').value = ''; paintLists(); },
+    sort: function (el) { state.sort = el.value; paintLists(); },
 
+    // From the page you are on, filters and all — "surprise me" on
+    // Relaxation should not hand you a horror compilation.
     surprise: function () {
-      var all = H().allCards();
+      var all = LISTY[state.route] ? H().pageParts(state).shown : H().allCards();
       if (!all.length) return U().toast('Nothing on the shelves yet');
       var d = all[Math.floor(Math.random() * all.length)];
       openDetail(d.shelf, d.id);
@@ -740,55 +738,36 @@
       U().toast('The export panel lives in the corner of the page');
     },
 
-    menu: function () {
-      var on = document.body.classList.toggle('hd-menu-on');
-      $('hdBurger').setAttribute('aria-expanded', String(on));
-    },
+    // The sidebar, as a drawer on a phone.
+    menu: function () { setMenu(!document.body.classList.contains('hd-menu-on')); },
 
-    find: function () { openFind(); },
-    'find-close': function () { closeFind(); }
+    find: function () { focusSearch(); }
   };
 
-  // ── §SEARCH ────────────────────────────────────────────────
-  var findTimer = 0;
-
-  function openFind() {
-    var box = $('hdFind');
-    box.hidden = false;
-    requestAnimationFrame(function () { box.classList.add('is-on'); });
-    document.body.classList.add('asc-locked');
-    $('hdFindIn').value = state.q;
-    $('hdFindIn').focus();
-    paintFind(state.q);
-  }
-  function closeFind() {
-    var box = $('hdFind');
-    box.classList.remove('is-on');
-    document.body.classList.remove('asc-locked');
-    setTimeout(function () { box.hidden = true; }, 220);
-  }
-  function paintFind(q) {
-    q = String(q || '').trim().toLowerCase();
-    var out = $('hdFindOut');
-    if (!q) {
-      out.innerHTML = '<p class="hd-find__hint">Titles, creators, collections and notes. ' +
-        'Press Enter to open the whole result in the archive.</p>';
-      return;
+  function setMenu(on) {
+    document.body.classList.toggle('hd-menu-on', on);
+    $('hdBurger').setAttribute('aria-expanded', String(on));
+    $('msScrim').hidden = !on;
+    if (on) {
+      var first = $('msSide').querySelector('a, button');
+      if (first) first.focus({ preventScroll: true });
     }
-    var hits = H().allCards().filter(function (d) {
-      return (d.title + ' ' + d.creator + ' ' + d.cat + ' ' + d.desc).toLowerCase().indexOf(q) >= 0;
-    });
-    out.innerHTML = hits.length
-      ? '<p class="hd-find__n">' + hits.length + (hits.length === 1 ? ' entry' : ' entries') + '</p>' +
-        hits.slice(0, 8).map(function (d) {
-          return '<button type="button" class="hd-find__row" data-act="info" data-shelf="' +
-            attr(d.shelf) + '" data-id="' + attr(d.id) + '">' +
-            (d.cover ? '<img src="' + attr(d.cover) + '" alt="" loading="lazy">' : '<span></span>') +
-            '<span><b>' + esc(d.title) + '</b><i>' + esc(H().shelfOf(d.tab).label) +
-            (d.creator ? ' · ' + esc(d.creator) : '') + '</i></span></button>';
-        }).join('') +
-        (hits.length > 8 ? '<p class="hd-find__hint">Press Enter for all ' + hits.length + '.</p>' : '')
-      : '<p class="hd-find__hint">Nothing matches “' + esc(q) + '”.</p>';
+  }
+
+  // ── §SEARCH ────────────────────────────────────────────────
+  // The field in the top bar. On a list page it narrows that page as
+  // you type; anywhere else Enter carries the query to the Library.
+  // A filtered page always shows its query as a token you can clear,
+  // so it can never be mistaken for an empty one.
+  var findTimer = 0;
+  function focusSearch() {
+    var q = $('msQ');
+    q.focus();
+    q.select();
+  }
+  function runSearch(v) {
+    state.q = String(v || '');
+    if (LISTY[state.route]) paintLists();
   }
 
   // ── §DELEGATION ────────────────────────────────────────────
@@ -807,7 +786,7 @@
   }
 
   function bind() {
-    ['hdTop', 'vtRoot', 'hdFoot', 'ascSheet', 'hdFind'].forEach(function (id) {
+    ['hdTop', 'msSide', 'msScrim', 'vtRoot', 'hdFoot', 'ascSheet'].forEach(function (id) {
       var n = $(id);
       if (n) n.addEventListener('click', fire);
     });
@@ -836,18 +815,28 @@
       try { localStorage.setItem('vaultlocal:open:' + k, d.open ? '1' : '0'); } catch (err) {}
     }, true);
 
-    $('hdFindIn').addEventListener('input', function (e) {
+    // A tab row scrolled to its end stops fading out. `scroll` does
+    // not bubble, so it is caught in the capture phase.
+    $('vtRoot').addEventListener('scroll', function (e) {
+      var row = e.target;
+      if (!row || row.id !== 'msTabs') return;
+      row.classList.toggle('is-over', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+    }, true);
+
+    $('msQ').addEventListener('input', function (e) {
       var v = e.target.value;
       clearTimeout(findTimer);
-      findTimer = setTimeout(function () { paintFind(v); }, 130);
+      findTimer = setTimeout(function () { runSearch(v); }, 140);
     });
-    $('hdFindIn').addEventListener('keydown', function (e) {
+    $('msQ').addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.target.blur(); return; }
       if (e.key !== 'Enter') return;
       e.preventDefault();
+      clearTimeout(findTimer);
+      if (LISTY[state.route]) return runSearch(e.target.value);
       state.q = e.target.value;
-      closeFind();
-      if (state.route !== 'main') location.hash = '#/';
-      else repaint();
+      state.keepQ = true;
+      location.hash = '#/';
     });
 
     // COVER FALLBACK. `error` does not bubble, so it is caught in
@@ -866,26 +855,24 @@
 
     addEventListener('hashchange', function () {
       var key = function () {
-        return state.route + '|' + state.group + '|' + state.collection + '|' +
-          state.gameId + '|' + state.articleId + '|' + state.jump;
+        return state.route + '|' + state.page + '|' + state.gameId + '|' + state.articleId;
       };
       var was = key();
       applyHash();
       if (was === key()) return;
-      document.body.classList.remove('hd-menu-on');
-      $('hdBurger').setAttribute('aria-expanded', 'false');
+      setMenu(false);
       navigate();
     });
 
     addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (!$('hdFind').hidden) return closeFind();
+        if (document.body.classList.contains('hd-menu-on')) { setMenu(false); $('hdBurger').focus(); return; }
         if (cmp.open) return closeComposer(true);
       }
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
       if (cmp.open || U().sheetOpen()) return;
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); return addHere(); }
-      if (e.key === '/') { e.preventDefault(); return openFind(); }
+      if (e.key === '/') { e.preventDefault(); return focusSearch(); }
     });
 
     $('addFab').onclick = function () { addHere(); };
@@ -1130,8 +1117,10 @@
     var guess = opts.category ||
       // A Music sub-tab is ONE category already, and readsOf() does
       // not know 'cat:' keys — it would answer with Stories.
-      (state.group.indexOf('cat:') === 0 ? H().catName(state.group.slice(4))
-        : state.group !== 'all' ? H().readsOf(state.group)[0] : '');
+      // Standing on a category tab, that category; on a collection,
+      // its first category; anywhere else, no guess.
+      (LISTY[state.route] && state.sub.indexOf('c:') === 0 ? state.sub.slice(2)
+        : state.route === 'group' ? H().readsOf(state.page)[0] : '');
     fillCatList();
     fillShelfSelect(item ? H().catName(item.category || '') : guess);
 
@@ -1399,6 +1388,7 @@
     A().bind();
     C().bind();
 
+    try { state.view = localStorage.getItem('vaultlocal:view') === 'list' ? 'list' : 'grid'; } catch (e) {}
     applyHash();
     U().introArrive();
     repaint();
@@ -1424,7 +1414,7 @@
           // or a sheet is open: the cloud does not get to rebuild
           // the DOM under someone who is typing.
           if (!U().safeToRepaint()) return;
-          if (cmp.open || !$('hdFind').hidden) return;
+          if (cmp.open || document.activeElement === $('msQ')) return;
           // Same courtesy for the Capture page: a pull that
           // re-creates #vtRoot would take a pasted list with it.
           if (C().busyTyping()) return;
@@ -1455,6 +1445,14 @@
       // title says they stream. Local-flagged like the merge above.
       var lv = global.Vault.markLiveV1 && global.Vault.markLiveV1();
       if (lv && lv.marked) repaint();
+      // Relaxation: chosen Chill / Binaural / ASMR entries into three
+      // new categories, and the rest of ASMR & Immersive into Stories.
+      // Local-flagged like the two passes above.
+      var rx = global.Vault.relaxV1 && global.Vault.relaxV1();
+      if (rx && rx.moved) {
+        repaint();
+        U().toast('Moved ' + rx.moved + ' entries into Relaxation and Stories');
+      }
       // Additive: seeds only shelves that are EMPTY, merging by
       // canonical URL. It never deletes, so anything removed here
       // stays removed.
@@ -1462,6 +1460,7 @@
         // A fresh device's records arrive HERE, after the pre-tick
         // above found an empty library and left itself unflagged.
         if (global.Vault.markLiveV1) global.Vault.markLiveV1();
+        if (global.Vault.relaxV1) global.Vault.relaxV1();
         repaint();
       });
     };

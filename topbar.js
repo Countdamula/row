@@ -265,16 +265,22 @@
           // 2026-10-23: THREE PAGES — Main, Capture, About. Favourites,
           // Live Streams and each library tab are SECTIONS of Main
           // now; these hashes land on Main and scroll to the section.
-          { hash: '/', label: 'Main' },
+          //
+          // 2026-12-03: THE NEON LIBRARY. Every collection, Favorites and
+          // Live are PAGES again (#/c/<key>), each drawn by one template.
+          // ASMR & Immersive was emptied into the new Relaxation and into
+          // Stories; its old hash still resolves and says where it went.
+          { hash: '/', label: 'Library' },
           { hash: '/favourites', label: 'Favorites' },
           { hash: '/live', label: 'Live Streams' },
-          { hash: '/archive/stories', label: 'Stories' },
-          { hash: '/archive/podcasts', label: 'Podcasts' },
-          { hash: '/archive/asmr', label: 'ASMR & Immersive' },
-          { hash: '/archive/music', label: 'Music' },
-          { hash: '/archive/gaming', label: 'Gaming' },
-          { hash: '/archive/scary', label: 'Scary Videos' },
-          { hash: '/archive/vlogs', label: 'Vlog-Like' },
+          { hash: '/c/relax', label: 'Relaxation' },
+          { hash: '/c/stories', label: 'Stories' },
+          { hash: '/c/podcasts', label: 'Podcasts' },
+          { hash: '/c/music', label: 'Music' },
+          { hash: '/c/gaming', label: 'Gaming' },
+          { hash: '/c/scary', label: 'Scary Videos' },
+          { hash: '/c/vlogs', label: 'Vlog-Like' },
+          { hash: '/c/episodes', label: 'Favorite Videos & Episodes' },
           { hash: '/capture', label: 'Capture' },
           { hash: '/about', label: 'About' },
           // The Journal was removed on 2026-09-03. `#/journal` falls

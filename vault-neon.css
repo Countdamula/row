@@ -1,0 +1,813 @@
+/* =============================================================
+   vault-neon.css — THE NEON LIBRARY. 2026-12-03.
+
+   After Damian's reference (Downloads/50e55caf….png): a night in
+   violet, magenta and teal; a sidebar of collections; a drawn hero
+   with a gradient title; a row of GLOWING pills; counted tabs; and
+   cards with a badge, a format corner and a glowing foot.
+
+   Layered on vault-studio.css (this page's own retinted copy of
+   the old theme), which still dresses everything this file does
+   not mention — the game page, the article editor, Capture, About,
+   the sheet and the composer — in the same violet.
+
+   Motion is transform and opacity only. Glow is a PRE-DRAWN shadow
+   on a pseudo-element whose OPACITY changes — box-shadow itself is
+   never animated. Everything moving stops for reduced motion.
+   ============================================================= */
+
+:root {
+  --ms-bg:      #0b0718;   /* the night */
+  --ms-bg-2:    #110b26;   /* a surface on it */
+  --ms-bg-3:    #181034;   /* raised */
+  --ms-bg-4:    #211745;   /* floating */
+  --ms-ink:     #ece8ff;
+  --ms-ink-2:   #a39dc8;
+  --ms-ink-3:   #716a9a;
+  --ms-line:    rgba(167, 139, 250, .16);
+  --ms-line-2:  rgba(167, 139, 250, .28);
+  --ms-violet:  #8b5cf6;
+  --ms-lilac:   #a78bfa;
+  --ms-magenta: #e879f9;
+  --ms-teal:    #5eead4;
+  --ms-grad:    linear-gradient(135deg, #7c3aed 0%, #a855f7 55%, #c026d3 100%);
+  --ms-title:   linear-gradient(100deg, #f5f0ff 0%, #dcc8ff 38%, #c084fc 70%, #e879f9 100%);
+  --ms-display: "Outfit", "Inter", system-ui, sans-serif;
+  --ms-ui:      "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ms-side-w:  272px;
+  --ms-top-h:   68px;
+  --ms-gut:     clamp(16px, 2.6vw, 40px);
+  --ms-r:       14px;
+  --ms-r-sm:    10px;
+  --ms-spring:  cubic-bezier(.2, .9, .3, 1.12);
+  --ms-ease:    cubic-bezier(.22, .61, .36, 1);
+  /* Depth: base -> elevated -> floating. Colour-tinted, low alpha. */
+  --ms-sh-1: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 24px -12px rgba(20, 6, 60, .7);
+  --ms-sh-2: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 18px 40px -16px rgba(40, 10, 90, .75), 0 4px 12px -6px rgba(124, 58, 237, .25);
+  --ms-sh-3: 0 24px 60px -20px rgba(60, 14, 120, .8), 0 8px 22px -10px rgba(168, 85, 247, .35);
+}
+
+/* The four tones a pill, a badge or a heading can wear. RGB
+   triplets, so one rule can lay any alpha over them. */
+[data-tone="violet"]  { --tc: 167, 139, 250; }
+[data-tone="magenta"] { --tc: 232, 121, 249; }
+[data-tone="teal"]    { --tc: 94, 234, 212; }
+[data-tone="indigo"]  { --tc: 129, 140, 248; }
+
+html.ms-root { background: var(--ms-bg); }
+body.ms {
+  background:
+    radial-gradient(1100px 600px at 82% -8%, rgba(139, 92, 246, .16), transparent 60%),
+    radial-gradient(900px 520px at 8% 108%, rgba(192, 38, 211, .10), transparent 62%),
+    radial-gradient(700px 420px at 50% 55%, rgba(34, 211, 238, .04), transparent 70%),
+    var(--ms-bg);
+  background-attachment: fixed;
+  color: var(--ms-ink);
+  font-family: var(--ms-ui);
+  line-height: 1.7;
+}
+/* Grain, so the gradients read as light on a surface rather than
+   as a gradient tool. Fixed, inert, one layer. */
+body.ms::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  opacity: .055; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.ms ::selection { background: rgba(168, 85, 247, .45); color: #fff; }
+.ms :focus-visible { outline: 2px solid var(--ms-magenta); outline-offset: 3px; border-radius: 8px; }
+
+.ms svg use { pointer-events: none; }
+
+/* ═══ §LAYOUT ════════════════════════════════════════════════ */
+.ms-col {
+  position: relative; z-index: 1;
+  margin-left: var(--ms-side-w);
+  min-width: 0;
+  min-height: 100vh;
+}
+/* The old theme pulled the main region up under a floating pill so
+   a photograph could start at y=0. The bar is in the flow now. */
+.ms .hd-main { margin-top: 0; min-height: 60vh; }
+.ms .hd-main:focus { outline: none; }
+
+/* ═══ §THE SIDEBAR ═══════════════════════════════════════════ */
+.ms-side {
+  position: fixed; z-index: 60; top: 0; bottom: 0; left: 0;
+  width: var(--ms-side-w);
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(420px 300px at 0% 0%, rgba(124, 58, 237, .16), transparent 70%),
+    linear-gradient(180deg, #0e0922 0%, #0a0617 100%);
+  border-right: 1px solid var(--ms-line);
+  overflow: hidden;
+}
+.ms-brand {
+  display: flex; align-items: center; gap: 12px;
+  height: 84px; padding: 0 22px; flex: none;
+  color: var(--ms-ink);
+}
+.ms-brand__mark { width: 46px; height: 32px; flex: none; filter: drop-shadow(0 0 8px rgba(168, 85, 247, .55)); }
+.ms-brand__w {
+  display: flex; flex-direction: column;
+  font-family: var(--ms-display); font-weight: 600; font-size: 21px; line-height: 1.05;
+  letter-spacing: -.02em;
+}
+.ms-brand__w small {
+  margin-top: 4px; font-family: var(--ms-ui); font-weight: 500; font-size: 10px;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--ms-ink-2);
+}
+.ms-side__nav {
+  flex: 1; overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px 14px 120px;
+  scrollbar-width: thin; scrollbar-color: rgba(167, 139, 250, .25) transparent;
+}
+.ms-side__lib {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  margin: 2px 0 14px; padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, .38);
+  background: linear-gradient(135deg, rgba(124, 58, 237, .28), rgba(192, 38, 211, .14));
+  font-family: var(--ms-display); font-size: 16.5px; font-weight: 500;
+  color: #f3eeff;
+  transition: transform .25s var(--ms-spring), border-color .2s var(--ms-ease);
+}
+.ms-side__lib::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 22px -2px rgba(168, 85, 247, .65), 0 0 0 1px rgba(196, 181, 253, .45) inset;
+  opacity: .35; transition: opacity .25s var(--ms-ease);
+}
+.ms-side__lib.is-on::after, .ms-side__lib:hover::after { opacity: 1; }
+.ms-side__lib:active { transform: scale(.98); }
+.ms-side__lib svg { color: #d8c7ff; }
+.ms-side__lib span { flex: 1; }
+.ms-side__lib i, .ms-side__a i {
+  font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ms-ink-2);
+}
+.ms-side__sec { padding: 14px 0 12px; border-top: 1px solid var(--ms-line); }
+.ms-side__h {
+  display: flex; align-items: center; gap: 11px;
+  margin: 0 0 6px; padding: 4px 10px;
+  font-family: var(--ms-display); font-weight: 500; font-size: 16px; letter-spacing: -.01em;
+  color: var(--ms-ink);
+}
+.ms-side__h svg { color: var(--ms-lilac); }
+.ms-side__a, .ms-side__game {
+  position: relative;
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 38px; padding: 6px 10px 6px 14px;
+  border-radius: 10px;
+  font-size: 13.5px; line-height: 1.3; color: var(--ms-ink-2); text-align: left;
+  transition: background-color .18s var(--ms-ease), color .18s var(--ms-ease), transform .2s var(--ms-spring);
+}
+.ms-side__a span, .ms-side__game span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-side__a svg { color: var(--ms-ink-3); flex: none; transition: color .18s var(--ms-ease); }
+.ms-side__a:hover, .ms-side__game:hover { background: rgba(167, 139, 250, .08); color: var(--ms-ink); }
+.ms-side__a:hover svg { color: var(--ms-lilac); }
+.ms-side__a:active, .ms-side__game:active { transform: scale(.985); }
+.ms-side__a.is-on, .ms-side__game.is-on {
+  background: rgba(139, 92, 246, .16); color: #fff;
+}
+.ms-side__a.is-on svg { color: var(--ms-magenta); }
+.ms-side__a.is-on::before, .ms-side__game.is-on::before {
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--ms-teal), var(--ms-magenta));
+  box-shadow: 0 0 10px rgba(232, 121, 249, .7);
+}
+.ms-side__thumb {
+  width: 30px; height: 30px; flex: none; border-radius: 8px; overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--ms-bg-3); color: var(--ms-lilac);
+  box-shadow: 0 0 0 1px var(--ms-line) inset;
+}
+.ms-side__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ms-side__add {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 40px; margin-top: 10px;
+  border: 1px solid var(--ms-line-2); border-radius: 10px;
+  background: rgba(167, 139, 250, .05);
+  font-size: 13px; color: var(--ms-ink);
+  transition: background-color .18s var(--ms-ease), border-color .18s var(--ms-ease), transform .2s var(--ms-spring);
+}
+.ms-side__add:hover { background: rgba(167, 139, 250, .13); border-color: rgba(196, 181, 253, .55); }
+.ms-side__add:active { transform: scale(.98); }
+.ms-scrim { display: none; }
+
+/* ═══ §THE TOP BAR ═══════════════════════════════════════════ */
+.ms-top {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: clamp(10px, 1.6vw, 22px);
+  height: var(--ms-top-h);
+  /* The right end is topbar.js's launcher — see §INJECTED. */
+  padding: 0 72px 0 var(--ms-gut);
+  background: rgba(11, 7, 24, .72);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid var(--ms-line);
+}
+.ms-top.is-stuck { background: rgba(11, 7, 24, .9); }
+.ms-burger { display: none; }
+.ms-nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ms-nav__a {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 9px;
+  height: 44px; padding: 0 16px; border-radius: 12px;
+  font-size: 14.5px; font-weight: 500; color: var(--ms-ink-2); white-space: nowrap;
+  transition: color .18s var(--ms-ease), transform .2s var(--ms-spring);
+}
+.ms-nav__a::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(135deg, rgba(124, 58, 237, .5), rgba(168, 85, 247, .26));
+  box-shadow: 0 0 0 1px rgba(196, 181, 253, .45) inset, 0 0 20px -4px rgba(168, 85, 247, .8);
+  opacity: 0; transition: opacity .22s var(--ms-ease);
+  z-index: -1;
+}
+.ms-nav__a:hover { color: var(--ms-ink); }
+.ms-nav__a:hover::after { opacity: .35; }
+.ms-nav__a:active { transform: scale(.97); }
+.ms-nav__a.is-on { color: #fff; }
+.ms-nav__a.is-on::after { opacity: 1; }
+.ms-nav__a { isolation: isolate; }
+
+.ms-search {
+  position: relative; flex: 1; min-width: 0; max-width: 440px; margin-left: auto;
+  display: flex; align-items: center;
+  height: 44px; padding: 0 12px 0 16px; gap: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ms-line-2);
+  background: rgba(17, 11, 38, .7);
+  color: var(--ms-ink-2);
+  transition: border-color .18s var(--ms-ease);
+}
+.ms-search:focus-within { border-color: rgba(196, 181, 253, .7); }
+.ms-search::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 22px -4px rgba(168, 85, 247, .8); opacity: 0; transition: opacity .22s var(--ms-ease);
+}
+.ms-search:focus-within::after { opacity: 1; }
+.ms-search input {
+  flex: 1; min-width: 0; height: 100%;
+  border: 0; background: none; outline: none;
+  font-size: 14.5px; color: var(--ms-ink);
+}
+.ms-search input::placeholder { color: var(--ms-ink-3); }
+.ms-search input::-webkit-search-cancel-button { filter: invert(.7) sepia(1) hue-rotate(220deg); }
+.ms-search kbd {
+  font: 500 11px/1 var(--ms-ui); color: var(--ms-ink-3);
+  padding: 4px 7px; border-radius: 6px; border: 1px solid var(--ms-line-2);
+}
+.ms-search:focus-within kbd { display: none; }
+
+/* ═══ §THE HERO ══════════════════════════════════════════════ */
+.ms-hero {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: clamp(380px, 46vh, 470px);
+  padding: clamp(40px, 5vw, 64px) var(--ms-gut) 22px;
+  isolation: isolate;
+}
+.ms-hero__art { position: absolute; inset: 0; z-index: -2; }
+.ms-hero__art .ms-art {
+  width: 100%; height: 100%;
+  transform: translate3d(0, calc(var(--hd-par, 0px) * .45), 0) scale(1.04);
+  transform-origin: 50% 0;
+}
+/* Words need a dark field to sit on: the left of the picture and
+   its foot fade to the night, the right stays lit. */
+.ms-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(11, 7, 24, .94) 0%, rgba(11, 7, 24, .74) 30%, rgba(11, 7, 24, .18) 58%, transparent 72%),
+    linear-gradient(0deg, var(--ms-bg) 0%, rgba(11, 7, 24, .6) 22%, transparent 46%);
+}
+.ms-hero__in {
+  max-width: 720px;
+  transform: translate3d(0, var(--hd-lift, 0px), 0);
+  opacity: var(--hd-fade, 1);
+}
+.ms-hero__back {
+  display: inline-flex; margin-bottom: 14px;
+  font-size: 13px; color: var(--ms-ink-2);
+}
+.ms-hero__back:hover { color: var(--ms-ink); }
+.ms-hero__t {
+  margin: 0;
+  font-family: var(--ms-display); font-weight: 600;
+  font-size: clamp(42px, 5.6vw, 80px); line-height: 1.02; letter-spacing: -.03em;
+  background: var(--ms-title);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 30px rgba(168, 85, 247, .35));
+  padding-bottom: .06em;
+}
+.ms-hero__sub {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: .55em;
+  margin: 10px 0 0;
+  font-family: var(--ms-display); font-weight: 400;
+  font-size: clamp(20px, 2.3vw, 33px); line-height: 1.25; letter-spacing: -.01em;
+  color: #e6defe;
+}
+.ms-hero__sub i { font-style: normal; color: var(--ms-lilac); }
+.ms-hero__c {
+  margin: 14px 0 0; max-width: 560px;
+  font-size: clamp(14px, 1.15vw, 16.5px); line-height: 1.6; color: #cfc6f2;
+}
+
+/* ═══ §THE PILLS ═════════════════════════════════════════════
+   Each pill carries its own tone and its own light. At rest a
+   faint halo; on hover the full glow fades in; the lit one is
+   filled. The row scrolls sideways on a phone, and a scroller clips
+   its overflow on BOTH axes, so the row is padded to give the glow
+   room and pulled back by the same amount with margins. */
+.ms-pills {
+  display: flex; flex-wrap: wrap; gap: 12px 14px;
+  margin: 30px -14px -14px; padding: 14px;
+}
+.ms-pill {
+  --tc: 167, 139, 250;
+  position: relative;
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 46px; padding: 0 20px 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--tc), .42);
+  background: linear-gradient(180deg, rgba(var(--tc), .10), rgba(var(--tc), .03)), rgba(14, 9, 32, .72);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 0 16px -6px rgba(var(--tc), .55), 0 1px 0 rgba(255, 255, 255, .06) inset;
+  font-size: 15px; font-weight: 500; color: #f1edff; white-space: nowrap;
+  transition: transform .26s var(--ms-spring), border-color .2s var(--ms-ease);
+}
+.ms-pill svg { color: rgb(var(--tc)); flex: none; }
+.ms-pill::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 26px 0 rgba(var(--tc), .55), 0 0 0 1px rgba(var(--tc), .7) inset;
+  opacity: 0; transition: opacity .24s var(--ms-ease);
+}
+.ms-pill:hover { transform: translateY(-2px); }
+.ms-pill:hover::after { opacity: 1; }
+.ms-pill:active { transform: translateY(0) scale(.97); }
+.ms-pill.is-on {
+  border-color: rgba(var(--tc), .9);
+  background: linear-gradient(135deg, rgba(124, 58, 237, .85), rgba(var(--tc), .55));
+  color: #fff;
+}
+.ms-pill.is-on svg { color: #fff; }
+.ms-pill.is-on::after { opacity: 1; }
+
+/* ═══ §THE LIBRARY BAND ══════════════════════════════════════ */
+.ms-lib.hd-night {
+  position: relative;
+  background: transparent;
+  padding: 26px var(--ms-gut) 64px;
+}
+.ms-bar {
+  display: flex; align-items: center; gap: 16px;
+  padding-bottom: 16px; margin-bottom: 22px;
+  border-bottom: 1px solid var(--ms-line);
+}
+.ms-tabs {
+  display: flex; align-items: center; gap: 4px;
+  flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none;
+  margin: -10px; padding: 10px;
+}
+.ms-tabs::-webkit-scrollbar { display: none; }
+/* A row that runs on past the tools fades out rather than being
+   cut mid-word, so it reads as something that scrolls. */
+.ms-tabs.is-over {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+}
+.ms-tab {
+  position: relative; flex: none;
+  height: 44px; padding: 0 18px; border-radius: 12px;
+  font-size: 15px; font-weight: 500; color: var(--ms-ink-2); white-space: nowrap;
+  transition: color .18s var(--ms-ease), transform .2s var(--ms-spring);
+  isolation: isolate;
+}
+.ms-tab i { font-style: normal; color: var(--ms-ink-3); font-variant-numeric: tabular-nums; }
+.ms-tab + .ms-tab:not(.is-on)::before {
+  content: ""; position: absolute; left: -2px; top: 14px; bottom: 14px; width: 1px;
+  background: var(--ms-line-2);
+}
+.ms-tab.is-on + .ms-tab::before { display: none; }
+.ms-tab::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+  background: linear-gradient(135deg, rgba(124, 58, 237, .55), rgba(168, 85, 247, .3));
+  box-shadow: 0 0 0 1px rgba(196, 181, 253, .5) inset, 0 0 22px -4px rgba(168, 85, 247, .85);
+  opacity: 0; transition: opacity .22s var(--ms-ease);
+}
+.ms-tab:hover { color: var(--ms-ink); }
+.ms-tab:hover::after { opacity: .3; }
+.ms-tab:active { transform: scale(.97); }
+.ms-tab.is-on { color: #fff; }
+.ms-tab.is-on i { color: #d9cbff; }
+.ms-tab.is-on::after { opacity: 1; }
+
+.ms-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.ms-sort {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 34px 0 14px;
+  border-radius: 10px; border: 1px solid var(--ms-line-2);
+  background: rgba(17, 11, 38, .7);
+  font-size: 13px; color: var(--ms-ink-2);
+}
+.ms-sort span { white-space: nowrap; }
+.ms-sort select {
+  appearance: none; -webkit-appearance: none;
+  border: 0; background: none; outline: none; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--ms-ink);
+}
+.ms-sort select option { background: var(--ms-bg-3); color: var(--ms-ink); }
+.ms-sort svg { position: absolute; right: 12px; pointer-events: none; color: var(--ms-ink-2); }
+.ms-sort:focus-within { border-color: rgba(196, 181, 253, .7); }
+.ms-vbtn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 10px;
+  color: var(--ms-ink-2);
+  border: 1px solid transparent;
+  transition: color .18s var(--ms-ease), background-color .18s var(--ms-ease), transform .2s var(--ms-spring);
+}
+.ms-vbtn:hover { color: var(--ms-ink); background: rgba(167, 139, 250, .1); }
+.ms-vbtn:active { transform: scale(.94); }
+.ms-vbtn.is-on {
+  color: #fff; border-color: rgba(196, 181, 253, .55);
+  background: linear-gradient(135deg, rgba(124, 58, 237, .6), rgba(168, 85, 247, .35));
+  box-shadow: 0 0 18px -4px rgba(168, 85, 247, .8);
+}
+.ms-vsep { width: 1px; height: 22px; background: var(--ms-line-2); margin: 0 2px; }
+
+.ms-qtok:empty { display: none; }
+.ms-qtok { margin: -8px 0 18px; }
+.ms-token {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 36px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(232, 121, 249, .45); background: rgba(232, 121, 249, .08);
+  font-size: 13px; color: var(--ms-ink);
+  transition: background-color .18s var(--ms-ease), transform .2s var(--ms-spring);
+}
+.ms-token i { font-style: normal; font-size: 17px; line-height: 1; color: var(--ms-magenta); }
+.ms-token:hover { background: rgba(232, 121, 249, .16); }
+.ms-token:active { transform: scale(.97); }
+
+/* ═══ §THE GRID ══════════════════════════════════════════════ */
+.ms-group + .ms-group { margin-top: 38px; }
+.ms-ghead {
+  --tc: 167, 139, 250;
+  display: flex; align-items: center; gap: 11px;
+  margin: 0 0 16px;
+  font-family: var(--ms-display); font-weight: 500; font-size: 21px; letter-spacing: -.015em;
+  color: var(--ms-ink);
+}
+.ms-ghead svg { color: rgb(var(--tc)); filter: drop-shadow(0 0 6px rgba(var(--tc), .6)); }
+.ms-ghead i { font-family: var(--ms-ui); font-style: normal; font-weight: 400; font-size: 13px; color: var(--ms-ink-3); }
+
+.ms-grid {
+  display: grid; gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.ms-grid > * { min-width: 0; }
+
+/* ═══ §THE CARD ══════════════════════════════════════════════ */
+.ms-card {
+  position: relative;
+  border-radius: var(--ms-r);
+  background: var(--ms-bg-2);
+  box-shadow: var(--ms-sh-2);
+  transition: transform .32s var(--ms-spring);
+}
+/* The light around a card: drawn once, faded in on hover. */
+.ms-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, .16) inset;
+}
+.ms-card::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; z-index: 3;
+  box-shadow: 0 0 0 1px rgba(196, 181, 253, .55) inset, 0 0 30px -6px rgba(168, 85, 247, .7), var(--ms-sh-3);
+  opacity: 0; transition: opacity .28s var(--ms-ease);
+}
+.ms-card:hover { transform: translateY(-4px); }
+.ms-card:hover::before, .ms-card:focus-within::before { opacity: 1; }
+
+.ms-card__hit {
+  position: relative; display: block; width: 100%;
+  aspect-ratio: 16 / 10.4;
+  border-radius: inherit; overflow: hidden;
+  text-align: left; color: var(--ms-ink);
+}
+.ms-card__hit:focus-visible { outline-offset: -3px; }
+.ms-card__art { position: absolute; inset: 0; background: var(--ms-bg-3); }
+.ms-card__img, .ms-card__art .ms-mini {
+  width: 100%; height: 100%; object-fit: cover;
+  transform: scale(1.02);
+  transition: transform .6s var(--ms-ease);
+}
+.ms-card:hover .ms-card__img { transform: scale(1.07); }
+/* The colour treatment and the scrim the title sits on: a violet
+   multiply so a beige thumbnail joins the night, then a fade to the
+   card's own ground under the words. */
+.ms-card__art::before, .ms-card__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.ms-card__art::before { background: linear-gradient(160deg, rgba(91, 33, 182, .38), rgba(30, 10, 70, .2)); mix-blend-mode: multiply; }
+.ms-card__art::after {
+  background: linear-gradient(0deg, rgba(10, 6, 24, .97) 0%, rgba(10, 6, 24, .82) 26%, rgba(10, 6, 24, .25) 52%, transparent 70%),
+              linear-gradient(180deg, rgba(10, 6, 24, .45) 0%, transparent 26%);
+}
+
+.ms-card__badge {
+  --tc: 167, 139, 250;
+  position: absolute; z-index: 2; top: 11px; left: 11px; max-width: calc(100% - 112px);
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 27px; padding: 0 11px 0 9px; border-radius: 8px;
+  border: 1px solid rgba(var(--tc), .6);
+  background: rgba(14, 8, 34, .66);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 0 14px -3px rgba(var(--tc), .65);
+  font-size: 12.5px; font-weight: 600; line-height: 1; color: #f4f0ff; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.ms-card__badge svg { color: rgb(var(--tc)); flex: none; }
+.ms-card__fmt {
+  position: absolute; z-index: 2; top: 11px; right: 11px;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 25px; padding: 0 9px; border-radius: 7px;
+  background: rgba(8, 5, 20, .72);
+  font-size: 12px; font-weight: 600; line-height: 1; color: #ece8ff; font-variant-numeric: tabular-nums;
+}
+.ms-card__fmt.is-live { color: #fff; background: rgba(190, 24, 93, .78); }
+.ms-card__fmt.is-live i {
+  width: 7px; height: 7px; border-radius: 50%; background: #fff;
+  animation: ms-pulse 1.8s var(--ms-ease) infinite;
+}
+@keyframes ms-pulse { 50% { opacity: .35; } }
+
+.ms-card__foot {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 11px;
+  padding: 0 104px 17px 13px;
+}
+.ms-card__play {
+  width: 36px; height: 36px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1.5px solid rgba(255, 255, 255, .85);
+  background: rgba(10, 6, 24, .4);
+  color: #fff;
+  transition: transform .26s var(--ms-spring), background-color .2s var(--ms-ease);
+}
+.ms-card__play svg { margin-left: 2px; }
+.ms-card__hit:hover .ms-card__play { transform: scale(1.08); background: rgba(139, 92, 246, .8); }
+.ms-card__hit:active .ms-card__play { transform: scale(.94); }
+.ms-card__words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ms-card__t {
+  font-family: var(--ms-display); font-weight: 500; font-size: 15.5px; line-height: 1.22; letter-spacing: -.005em;
+  color: #f7f4ff;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ms-card__s {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+  font-size: 12px; line-height: 1.3; color: var(--ms-ink-2); white-space: nowrap; overflow: hidden;
+}
+.ms-card__s i { font-style: normal; color: var(--ms-ink-3); }
+.ms-card__bar {
+  --r: 0;
+  position: absolute; z-index: 2; left: 13px; right: 13px; bottom: 7px; height: 3px; border-radius: 3px;
+  background:
+    linear-gradient(90deg, var(--ms-violet), var(--ms-magenta)) 0 0 / calc(var(--r) * 100%) 100% no-repeat,
+    rgba(255, 255, 255, .09);
+  box-shadow: 0 0 10px rgba(192, 132, 252, .45);
+}
+.ms-card__acts {
+  position: absolute; z-index: 4; right: 8px; bottom: 15px;
+  display: flex; gap: 1px;
+}
+.ms-act {
+  display: grid; place-items: center;
+  width: 31px; height: 31px; border-radius: 9px;
+  color: #d9d2f5;
+  transition: color .16s var(--ms-ease), background-color .16s var(--ms-ease), transform .22s var(--ms-spring);
+}
+.ms-act svg { fill: none; }
+.ms-act:hover { color: #fff; background: rgba(167, 139, 250, .2); }
+.ms-act:active { transform: scale(.88); }
+.ms-act.is-on { color: var(--ms-magenta); }
+.ms-act.is-on[data-act="star"] svg { fill: currentColor; filter: drop-shadow(0 0 6px rgba(232, 121, 249, .8)); }
+.ms-act.is-on[data-act="queue"] { color: var(--ms-teal); }
+
+/* The reveal fills BACKWARDS (vault-studio.css), so it never pins
+   `transform: none` over the hover lift. */
+.ms-card.asc-rvl.is-intro { animation-fill-mode: backwards; }
+
+/* ── list view: the same card, laid on its side ── */
+.ms-grid--list { grid-template-columns: 1fr; gap: 10px; }
+.ms-grid--list .ms-card:hover { transform: translateX(3px); }
+.ms-grid--list .ms-card__hit { aspect-ratio: auto; min-height: 92px; display: flex; align-items: center; }
+.ms-grid--list .ms-card__art { position: relative; inset: auto; width: 164px; align-self: stretch; flex: none; }
+.ms-grid--list .ms-card__art::after { background: linear-gradient(90deg, transparent 55%, rgba(10, 6, 24, .7)); }
+.ms-grid--list .ms-card__badge { top: 8px; left: 8px; height: 23px; font-size: 11.5px; max-width: 148px; }
+.ms-grid--list .ms-card__fmt { top: auto; bottom: 8px; left: 8px; right: auto; height: 21px; font-size: 11px; }
+.ms-grid--list .ms-card__foot { position: static; flex: 1; padding: 12px 120px 12px 16px; }
+.ms-grid--list .ms-card__t { -webkit-line-clamp: 1; font-size: 16px; }
+.ms-grid--list .ms-card__bar { left: 180px; right: 140px; bottom: 9px; }
+.ms-grid--list .ms-card__acts { bottom: 50%; transform: translateY(50%); right: 12px; }
+.ms-grid--list .hd-addgame { min-height: 92px; }
+
+.ms .hd-addgame { border-radius: var(--ms-r); min-height: 168px; }
+
+.ms-empty {
+  padding: 34px clamp(20px, 3vw, 36px);
+  border-radius: var(--ms-r);
+  border: 1px dashed var(--ms-line-2);
+  background: rgba(17, 11, 38, .5);
+  color: var(--ms-ink-2);
+}
+.ms-empty strong { display: block; font-family: var(--ms-display); font-weight: 500; font-size: 21px; color: var(--ms-ink); }
+.ms-empty p { margin: 8px 0 0; max-width: 560px; }
+.ms-empty__go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px !important; }
+.ms-empty + .ms-grid { margin-top: 20px; }
+.ms-btn {
+  display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 11px;
+  background: var(--ms-grad); color: #fff; font-size: 14px; font-weight: 500;
+  box-shadow: 0 0 22px -6px rgba(168, 85, 247, .9);
+  transition: transform .22s var(--ms-spring), filter .18s var(--ms-ease);
+}
+.ms-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.ms-btn:active { transform: scale(.97); }
+.ms-btn--quiet { background: rgba(167, 139, 250, .1); box-shadow: 0 0 0 1px var(--ms-line-2) inset; }
+
+/* ═══ §THE REST OF THE HOUSE ═════════════════════════════════
+   About, Capture, the game page and the article editor keep their
+   own layouts and simply sit in the new column. */
+.ms .hd-foot { position: relative; z-index: 1; border-top: 1px solid var(--ms-line); }
+/* About's four collection tiles: tall enough for their own name. */
+.ms .hd-way { aspect-ratio: auto; min-height: 132px; border-radius: 12px; }
+.ms .hd-way__name { letter-spacing: .04em; text-transform: none; font-weight: 500; }
+/* The old theme drew every field and button square; next to the
+   rounded neon controls that reads as two products. */
+.ms .asc-btn, .ms .asc-input, .ms .asc-select, .ms .asc-textarea,
+.ms .vt-cap__form input, .ms .vt-cap__form button, .ms .vt-cap__ctl button,
+.ms .vt-cap__ctl input, .ms .vt-cap__ctl select { border-radius: 10px; }
+.ms .asc-sheet { border-left: 1px solid var(--ms-line-2); box-shadow: var(--ms-sh-3); }
+.ms .hd-art { padding-top: 28px; }
+.ms .hd-fab {
+  border-radius: 50%;
+  background: var(--ms-grad); color: #fff; border: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset, 0 0 28px -4px rgba(168, 85, 247, .9), var(--ms-sh-3);
+  transition: transform .26s var(--ms-spring);
+}
+.ms .hd-fab:hover { transform: translateY(-2px) scale(1.04); }
+.ms .hd-fab:active { transform: scale(.94); }
+
+/* ═══ §INJECTED ══════════════════════════════════════════════
+   topbar.js's launcher goes to the right end of the top bar, which
+   keeps 72px clear for it. */
+.ms .tb-launcher {
+  top: calc((var(--ms-top-h) - 42px) / 2) !important;
+  right: 14px !important;
+}
+.ms .tb-launcher-mark { color: var(--ms-lilac) !important; border-color: rgba(167, 139, 250, .5) !important; }
+
+/* ═══ §MOTION ════════════════════════════════════════════════
+   The one moving thing: the ring of sound turns, the stars breathe. */
+.ms-art__ring { animation: ms-turn 160s linear infinite; }
+.ms-art__tw { animation: ms-twinkle 5.5s var(--ms-ease) infinite; }
+.ms-art__tw--1 { animation-delay: -1.8s; animation-duration: 7s; }
+.ms-art__tw--2 { animation-delay: -3.4s; animation-duration: 6.2s; }
+@keyframes ms-turn { to { transform: rotate(360deg); } }
+@keyframes ms-twinkle { 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-art__ring, .ms-art__tw, .ms-card__fmt.is-live i { animation: none; }
+  .ms-card, .ms-pill, .ms-card__img, .ms-side { transition: none !important; }
+  .ms-card:hover, .ms-pill:hover, .ms-grid--list .ms-card:hover { transform: none; }
+  .ms-card:hover .ms-card__img { transform: scale(1.02); }
+  .ms-hero__art .ms-art { transform: scale(1.04); }
+}
+
+/* ═══ §RESPONSIVE ════════════════════════════════════════════ */
+@media (max-width: 1279px) {
+  :root { --ms-side-w: 248px; }
+  .ms-nav__a { padding: 0 12px; }
+}
+/* Below 1100 the sidebar is a drawer, opened from the bar. */
+@media (max-width: 1099px) {
+  .ms-col { margin-left: 0; }
+  .ms-side {
+    width: min(300px, 86vw);
+    transform: translate3d(-102%, 0, 0);
+    transition: transform .38s var(--ms-spring);
+    box-shadow: var(--ms-sh-3);
+    visibility: hidden;
+  }
+  .hd-menu-on .ms-side { transform: none; visibility: visible; }
+  .ms-scrim {
+    display: block; position: fixed; inset: 0; z-index: 55;
+    background: rgba(5, 3, 14, .6);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  }
+  .ms-scrim[hidden] { display: none; }
+  .ms-burger {
+    display: grid; place-content: center; gap: 4px; flex: none;
+    width: 44px; height: 44px; border-radius: 12px;
+    border: 1px solid var(--ms-line-2);
+  }
+  .ms-burger span { display: block; width: 18px; height: 1.6px; border-radius: 2px; background: var(--ms-ink); }
+  .ms-burger:hover { background: rgba(167, 139, 250, .1); }
+  .ms-burger:active { transform: scale(.95); }
+  .ms-brand { padding-right: 60px; }
+}
+@media (max-width: 899px) {
+  /* Icons only — but the label stays for a screen reader, or each
+     link would be announced as nothing at all. */
+  .ms-nav__a span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .ms-nav__a { width: 44px; padding: 0; justify-content: center; }
+  .ms-bar { flex-wrap: wrap; }
+  .ms-tabs { flex-basis: 100%; }
+  .ms-tools { margin-left: auto; }
+}
+/* A phone: the nav drops to its own row under the field, every row
+   scrolls sideways, one card per row, and every field is 16px so
+   iOS Safari never zooms in on focus. */
+@media (max-width: 719px) {
+  :root { --ms-top-h: 116px; }
+  .ms-top {
+    flex-wrap: wrap; align-content: center; row-gap: 6px;
+    height: auto; min-height: var(--ms-top-h);
+    padding: 8px 64px 8px 16px;
+  }
+  .ms-search { order: 0; max-width: none; margin-left: 0; height: 44px; }
+  .ms-search input { font-size: 16px; }
+  .ms-search kbd { display: none; }
+  .ms-nav {
+    order: 2; flex-basis: 100%; margin: 0 -64px 0 -16px; padding: 0 16px;
+    overflow-x: auto; scrollbar-width: none; justify-content: space-between;
+  }
+  .ms-nav::-webkit-scrollbar { display: none; }
+  /* On its own row there is room to name each place under its icon. */
+  .ms-nav__a {
+    flex-direction: column; gap: 2px; width: auto; min-width: 58px; height: 50px; padding: 4px 6px 3px;
+  }
+  .ms-nav__a span {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none;
+    font-size: 11px; line-height: 1.2;
+  }
+  .ms .tb-launcher { top: 16px !important; }
+
+  .ms-hero { min-height: 0; padding: 44px 16px 14px; }
+  .ms-hero::before {
+    background: linear-gradient(0deg, var(--ms-bg) 0%, rgba(11, 7, 24, .82) 40%, rgba(11, 7, 24, .38) 75%, rgba(11, 7, 24, .2) 100%);
+  }
+  .ms-hero__t { font-size: clamp(38px, 11vw, 50px); }
+  .ms-hero__sub { font-size: 19px; }
+  .ms-hero__c { font-size: 14.5px; }
+  .ms-pills {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin: 22px -16px -6px; padding: 12px 16px;
+    scroll-padding-inline: 16px;
+  }
+  .ms-pills::-webkit-scrollbar { display: none; }
+  .ms-pill { height: 44px; flex: none; }
+
+  .ms-lib.hd-night { padding: 18px 16px 72px; }
+  /* The tools take a row of their own and the sort field gives way,
+     or five controls overflow a 320px screen by 96px. */
+  .ms-tools { flex-basis: 100%; margin-left: 0; }
+  .ms-sort { flex: 1; min-width: 0; }
+  .ms-sort select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+  /* About, on the narrowest phones: keyword rows wrap, and the two
+     panels stop insisting on 300px each. */
+  .ms .hd-credo__words span { flex-wrap: wrap; row-gap: 2px; }
+  .ms .hd-eyebrow { white-space: normal; letter-spacing: .14em; overflow-wrap: anywhere; }
+  .ms .hd-about__two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .ms-tabs { margin: -10px -16px; padding: 10px 16px; }
+  .ms-tab { height: 44px; padding: 0 14px; }
+  .ms-sort { height: 44px; }
+  .ms-sort select { font-size: 16px; }
+  .ms-vbtn { width: 44px; height: 44px; }
+
+  .ms-grid { grid-template-columns: 1fr; gap: 16px; }
+  .ms-card__t { font-size: 17px; }
+  .ms-card__s { font-size: 13px; }
+  .ms-card__play { width: 40px; height: 40px; }
+  .ms-card__foot { padding-right: 136px; }
+  .ms-act { width: 44px; height: 44px; }
+  .ms-card__acts { bottom: 8px; right: 4px; gap: 0; }
+
+  .ms-grid--list .ms-card__art { width: 112px; }
+  .ms-grid--list .ms-card__foot { padding: 10px 140px 12px 12px; }
+  .ms-grid--list .ms-card__t { -webkit-line-clamp: 2; font-size: 15px; }
+  .ms-grid--list .ms-card__badge { display: none; }
+  .ms-grid--list .ms-card__bar { left: 124px; }
+}
+/* Touch screens get full-size targets at any width — and every
+   field at 16px, because an iPad zooms in on a smaller one too. */
+@media (pointer: coarse) {
+  .ms-search input, .ms-sort select { font-size: 16px; }
+  .ms-act { width: 40px; height: 40px; }
+  .ms-card__foot { padding-right: 128px; }
+  .ms-side__a, .ms-side__game { min-height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 719px) {
+  .ms-act { width: 44px; height: 44px; }
+  .ms-card__foot { padding-right: 136px; }
+}
