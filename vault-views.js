@@ -66,8 +66,13 @@
     // AND in their own collections, the way a stream sits on Live.
     { key: 'keep', label: 'Some I Keep Coming Back To', noun: 'Featured', sigil: 'sg-spark', band: 'keep',
       flag: 'comeback', tint: '#ff2e88', verb: 'Play', reads: ['Some I Keep Coming Back To'] },
+    // 2026-12-04, Damian: Stories the way Relaxation is — his own three
+    // playlists on top, set apart by a line (`rule`), then true stories,
+    // then fiction, then the ASMR roleplays. Plain 'Stories' stays last
+    // as the catch-all, so a new capture still lands on this page.
     { key: 'stories', label: 'Stories', noun: 'Featured tale', sigil: 'sg-eye',
-      tint: '#ff2e88', verb: 'Watch', reads: ['Stories'] },
+      tint: '#ff2e88', verb: 'Watch', rule: 'My Playlists',
+      reads: ['My Playlists', 'True Stories', 'Creepypasta & Fiction', 'ASMR & Roleplay', 'Stories'] },
     { key: 'podcasts', label: 'Podcasts', noun: 'Featured series', sigil: 'sg-wave',
       tint: '#8fb2ff', verb: 'Listen', reads: ['Podcasts'] },
     { key: 'gaming', label: 'Gaming', noun: 'Current obsession', sigil: 'sg-pad',
@@ -145,6 +150,10 @@
   // arrives through either of those paths.
   var HOME_SHELF = {
     'Some I Keep Coming Back To': 'playlists',
+    'My Playlists': 'creepypasta',
+    'True Stories': 'trueHorror',
+    'Creepypasta & Fiction': 'creepypasta',
+    'ASMR & Roleplay': 'immersive',
     'Stories': 'creepypasta',
     'Podcasts': 'podcasts',
     'ASMR & Immersive Experience': 'immersive',
@@ -236,7 +245,8 @@
   // chose rather than alphabetically. Anything not named here
   // ranks last and sorts alphabetically among its own kind.
   var CAT_ORDER = [
-    'Some I Keep Coming Back To', 'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
+    'Some I Keep Coming Back To',
+    'My Playlists', 'True Stories', 'Creepypasta & Fiction', 'ASMR & Roleplay', 'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
     'ASMR & Immersive Experience',
     'Gaming', 'Scary Videos', 'Vlog-Like', 'Favorite Videos & Episodes',
     'Dark / Gothic / Horror / Romance', 'EDM / Electronic', 'Fantasy'
@@ -274,6 +284,8 @@
       cat: catName(v.category || 'Uncategorised'), desc: v.description || '',
       opened: v.lastOpenedAt || 0, opens: v.openCount || 0, made: v.createdAt || 0,
       hero: v.hero || '', updated: v.updatedAt || 0, comeback: v.comeback === true,
+      // Where Damian put it in its section (vault-data.js §OPS refile).
+      place: typeof v.place === 'number' ? v.place : null,
       // 'auto' — and ABSENT, which is all four hundred and eight
       // records that came in with the seed — means classifyKind()
       // reads it off the shelf and the link instead.
@@ -492,6 +504,7 @@
     'Dark / Gothic / Horror / Romance': 'Dark & Gothic', 'EDM / Electronic': 'EDM',
     'Favorite Videos & Episodes': 'Favorite', 'Some I Keep Coming Back To': 'Keep Coming Back',
     'ASMR & Immersive Experience': 'ASMR', 'Relaxing ASMR': 'ASMR', 'Lo-Fi & Chill': 'Lo-Fi',
+    'Creepypasta & Fiction': 'Creepypasta', 'ASMR & Roleplay': 'ASMR',
     'Scary Videos': 'Scary', 'Vlog-Like': 'Vlog', 'Podcasts': 'Podcast'
   };
   var shortCat = function (c) { return SHORT_CAT[c] || c; };
@@ -499,6 +512,8 @@
   // Each category's icon and neon tone — the badge's look.
   var CAT_LOOK = {
     'Some I Keep Coming Back To': ['ti-repeat', 'pink'],
+    'My Playlists': ['ti-heart', 'pink'], 'True Stories': ['ti-eye', 'rose'],
+    'Creepypasta & Fiction': ['ti-book', 'pink'], 'ASMR & Roleplay': ['ti-whisper', 'cyan'],
     'Stories': ['ti-book', 'rose'], 'Podcasts': ['ti-mic', 'pink'],
     'Lo-Fi & Chill': ['ti-vinyl', 'pink'], 'Sound Therapy': ['ti-rings', 'cyan'],
     'Relaxing ASMR': ['ti-whisper', 'cyan'], 'ASMR & Immersive Experience': ['ti-whisper', 'cyan'],
@@ -834,7 +849,7 @@
   var LINES = {
     keep: 'The playlists you keep coming back to.',
     relax: 'Lo-fi, sound baths and soft triggers — for winding down, focusing, or falling asleep.',
-    stories: 'Creepypasta, true crime, compilations and the roleplays you keep coming back to.',
+    stories: 'True stories, creepypasta and the roleplays you keep coming back to.',
     podcasts: 'Conversations about the craft, the business and everything in between.',
     asmr: 'Everything that was here moved on 3 December 2026 — the calm into Relaxation, the roleplays into Stories.',
     dark: 'Gothic romance, dark academia and candlelit requiems.',
@@ -977,9 +992,20 @@
       items.map(function (d, i) { return card(d, i, page, crew); }).join('') + '</div>';
   }
 
+  // "As filed" on a collection honours the order Damian gave a
+  // section (`place`); anything he has not placed follows, as filed.
+  function byPlace(items, state) {
+    if (state.sort !== 'shelf' || !items.some(function (d) { return d.place !== null; })) return items;
+    return items.map(function (d, i) { return { d: d, i: i }; }).sort(function (a, b) {
+      var pa = a.d.place === null ? Infinity : a.d.place, pb = b.d.place === null ? Infinity : b.d.place;
+      return pa - pb || a.i - b.i;
+    }).map(function (x) { return x.d; });
+  }
+
   function listsHtml(page, items, state) {
     if (SLOTTED[page.key]) return slottedLists(page, items, state);
     if (!items.length) return emptyPage(page, state);
+    if (page.kind === 'group') items = byPlace(items, state);
     // A collection of several categories, unfiltered, reads as one
     // headed grid per category — "Lo-Fi & Chill", "Sound Therapy" —
     // the way Music's five kinds always have.
@@ -991,8 +1017,12 @@
         return '<section class="ms-group">' +
           '<h2 class="ms-ghead" data-tone="' + look[1] + '">' + use(look[0], 16) + esc(c) +
             '<i>' + entries(mine.length) + '</i></h2>' +
-          grid(mine, page, state) + '</section>';
+          grid(mine, page, state) + '</section>' +
+          // The line under the section a collection sets apart...
+          (c === page.group.rule ? '<hr class="ms-lead-rule">' : '');
       }).filter(Boolean);
+      // ...unless nothing follows it.
+      if (parts.length) parts[parts.length - 1] = parts[parts.length - 1].replace('<hr class="ms-lead-rule">', '');
       if (parts.length > 1) return parts.join('');
     }
     return grid(items, page, state);

@@ -9524,6 +9524,13 @@
   // op's records are regrouped in its own order at the end of their
   // shelf, so a healed channel does not land after the ones that
   // survived.
+  //
+  // 2026-12-04, two more: `refile` — these ids carry category `to`,
+  // and `place` is their order in it — but only while they still carry
+  // a category in `from`, so a record Damian files elsewhere by hand is
+  // left there, and one a stale push files back is re-filed. `patch` —
+  // a field that has NEVER been set gets this value; an explicit false
+  // (a switch he turned off) is his and stays.
   var OPS = [
     // "High Times ~ Good Vibes" replaces Chill Rap at the very front of
     // Relaxation, and inherits its heart and five stars (Damian's call).
@@ -9547,7 +9554,93 @@
       keep: STRANGE_CHANNELS.map(function (c) {
         return { shelf: 'podcasts', at: END, adopt: true,
           rec: { id: c[0], title: c[1], creator: c[1], url: c[2], cover: c[3], category: 'Podcasts' } };
-      }) }
+      }) },
+    // Stories, the way Relaxation is: his three playlists over a line,
+    // then true stories, then fiction, then the ASMR roleplays, each in
+    // the order he wrote them. True Crime and Murder, Mystery & Makeup
+    // go to Podcasts; ASMR LillyVinnily to Relaxing ASMR.
+    { id: 'stories-sections-2026-12-04', refile: [
+      { to: 'My Playlists', from: ['Stories'], ids: [
+        'ei_mse2s52p_i1nv92', // My Favorite's ~ Creepypasta & Fictional Horror
+        'ei_mse2srp0_o5bzar', // My Favorite's ~ True Horror & Real Stories
+        'ei_mse2rq3v_jsppnf', // Horror Stories ~ For Later
+        'v_mvl52z1v_xiye6z'   // Stories ~ Add to Other Playlists later
+      ] },
+      { to: 'True Stories', from: ['Stories'], ids: [
+        'ei_msidkyv7_ohqesr', // Cosmic Channels
+        'ei_mse2wtjx_rm1ekz', // Mr. Nightmare
+        'ei_mse2y25r_fngmon', // Whispered Diaries
+        'ei_mse2vrj4_kf7m40', // Darkness Prevails
+        'ei_mse2z1f9_qd597h', // The Lets Read Podcast
+        'ei_mse2zx8g_7ff2i9', // Be. Scared Podcast
+        'ei_mse2wfpr_hjchww', // As The Raven Dreams
+        'ei_mse31o8i_nfwwr7', // MrBallen
+        'ei_mse310nt_aoxzfo', // Mortis Media
+        'ei_mse6fw1z_uu95yu', // Paranormal M
+        'ei_mse6cwni_0irja9', // Just Creepy
+        'ei_mse6blbj_nv481b', // Wide Awake Horror
+        'ei_mse31eut_6bo62x', // Swamp Dweller
+        'ei_mse2yir7_tr8uv1', // Reddit Horror Stories (Mr. Creepiness)
+        'ei_mse6f7ec_egwve9', // Askreddit Creepy (Eerie Echoes)
+        'ei_mse6i649_n7f911'  // Nightmare Fuel
+      ] },
+      { to: 'Creepypasta & Fiction', from: ['Stories'], ids: [
+        'ei_mse2ugdp_fsmtb3', // The Dark Somnium
+        'ei_mse2zhbw_urs62d', // Dr. NoSleep
+        'ei_mse6c8e7_e2qpvx', // CreepsMcPasta
+        'v_mvl40pfh_lyb7o6',  // CreepsMcPasta's 24/7 radio
+        'ei_mse6ba8h_a717p8', // Mr. Creeps
+        'ei_mse6cloo_qu8jyu', // Dr. Creepen
+        'ei_mse6d7oo_83nxzb', // Scary JUJU
+        'ei_mse6dhrn_d7kwxj', // Viidith22
+        'ei_mse6ioi1_69tw1p'  // Insomnia Stories
+      ] },
+      { to: 'ASMR & Roleplay', from: ['Stories'], ids: [
+        'ei_mse754gf_214ojn', 'ei_mse75rkn_udcslh', 'ei_mse7710y_1e76nj', 'ei_mse77hhg_7a1pnc', // Dreams of Peaches
+        'ei_mse78kp5_scg757', // Afterglow ASMR
+        'ei_mse794ik_ohuvv7', // Birb Princess
+        'ei_mse7ac6d_ravweg', 'ei_mse7ap0x_euwj2p', 'ei_mse7b2he_3ldtm5', // Solar Girl ASMR
+        'ei_mse7bkr2_nanzq0', // Endearin' Audio
+        'ei_mse70y6w_0u6cfz', // SleepTightWicket ASMR
+        'ei_mse746fl_eq8yca', 'ei_mse74kxs_nkp4wk', // Clem Whispers
+        'ei_mse72ap2_9b8gxl', // Luna_ASMRtist
+        'ei_mse29qnk_gzrtmn', // Olivia Kissper
+        'ei_mse28hub_f2v3nk', // Goodnight Moon
+        'ei_mse27kxy_g45wqn', // Dreamscape ASMR
+        'ei_msidkyul_297nfv'  // ASMR / Immersive Experience
+      ] },
+      { to: 'Podcasts', from: ['Stories'], ids: ['ei_mse20389_p5k7ys', 'ei_mse1zk3h_w4qz34'] },
+      { to: 'Relaxing ASMR', from: ['Stories'], ids: ['c_mrefofz4jxc4f8'] }
+    ] },
+    // The Chill and Binaural Beats entries he had deleted on 3 December,
+    // back on the 4th from a stale device's old playlists shelf. A bare
+    // row write did not stick; a drop does.
+    { id: 'music-redelete-2026-12-04', drop: [
+      'ei_ms1a4jc1_ujbgdi', 'ei_ms1a520d_l7sfap', 'ei_ms1a5hjk_3fox0a', 'ei_ms1a6cte_jiefqc',
+      'ei_ms1a6n5x_fjc0qu', 'ei_ms1a6yfp_y8o0cj', 'ei_ms1a7cov_rdqrdf', 'ei_ms1a9xxy_d09el3',
+      'ei_ms1ab5sd_g8ycg4', 'ei_ms1abekl_f1slny', 'v_mvl4h1ae_44lx8x', 'v_mvl4lii4_u7273n',
+      'v_mvl4m6t3_e3jwm3', // Chill
+      'ei_ms1ahaad_pqplmx', 'ei_ms1ahvdk_o6e2zk', 'ei_ms1ai4e8_5aw3xs', 'ei_ms1aierh_schc2u',
+      'ei_ms1ainef_63htjk', 'ei_ms1aiw6h_6z82bi', 'ei_ms1aj5ul_ivymr9' // Binaural Beats
+    ] },
+    // The same stale shelf took his four "Some I Keep Coming Back To"
+    // playlists and Late Night Vibez's switch. Back, as they were.
+    { id: 'keep-coming-back-restore-2026-12-04', together: true,
+      keep: [
+        ['kcb_peak_azz_music', 'Peak Azz Music', 'https://www.youtube.com/playlist?list=PLYrtul_acTPo',
+         'https://i.ytimg.com/vi/a46RImXHh4M/hqdefault.jpg', 1796362163191],
+        ['kcb_bomb_ass_scary_stories', 'Bomb Ass Scary Stories for Work', 'https://www.youtube.com/playlist?list=PLeesSkxZ7ppM',
+         'https://i.ytimg.com/vi/EwLRGdr5tDQ/hqdefault.jpg', 1796362163192],
+        ['kcb_for_later', 'For Later', 'https://www.youtube.com/playlist?list=PLC21gGXpcreG-XZeLpp_RsMWgpZ8q9XyH',
+         'https://i.ytimg.com/vi/t0fxFVYR8oc/hqdefault.jpg', 1796362163193],
+        ['kcb_corpse_vibez', 'CORPSE Vibez', 'https://www.youtube.com/playlist?list=PLC21gGXpcreGOewLCOrms-pkV2CQggnDZ',
+         'https://i.ytimg.com/vi/W9-NCnKPyT0/hqdefault.jpg', 1796362163194]
+      ].map(function (c) {
+        return { shelf: 'playlists', at: END, rec: { id: c[0], title: c[1], url: c[2], cover: c[3], creator: 'Damian',
+          category: 'Some I Keep Coming Back To', comeback: true, createdAt: c[4], updatedAt: c[4] } };
+      }),
+      patch: [{ id: 'v_mvewjwwp_ycduwi', field: 'comeback', value: true }] // Late Night Vibez
+    }
   ];
 
   function opWants(rec) {
@@ -9573,6 +9666,21 @@
     (op.drop || []).forEach(function (id) {
       var hit = findAnywhere(function (x) { return x.id === id; });
       if (hit) { remove(hit.shelf, id); changed = true; }
+    });
+    (op.refile || []).forEach(function (r) {
+      r.ids.forEach(function (id, i) {
+        var hit = findAnywhere(function (x) { return x.id === id; });
+        if (!hit || r.from.indexOf(hit.rec.category) < 0) return;
+        update(hit.shelf, id, { category: r.to, place: i });
+        changed = true;
+      });
+    });
+    (op.patch || []).forEach(function (p) {
+      var hit = findAnywhere(function (x) { return x.id === p.id; });
+      if (!hit || hit.rec[p.field] !== undefined) return;
+      var o = {}; o[p.field] = p.value;
+      update(hit.shelf, p.id, o);
+      changed = true;
     });
     (op.keep || []).forEach(function (k) {
       var key = linkKey(k.rec.url);

@@ -130,11 +130,16 @@
   // Videos — a creepypasta is a story being told, a scary video is
   // something being watched — so Stories is asked first.
   var KEYWORDS = [
-    [/creepypasta|\bno ?sleep\b|scary stor|horror stor|true crime|unsolved|cold case|disappear(ed|ance)|murder|serial killer/i, 'Stories'],
+    // 2026-12-04: Stories has sections now. A creepypasta is fiction; the
+    // rest of what reads as a story lands in Stories' catch-all, for
+    // Damian to file — true or not is not something a title can tell.
+    [/creepypasta|\bno ?sleep\b/i, 'Creepypasta & Fiction'],
+    [/scary stor|horror stor|true crime|unsolved|cold case|disappear(ed|ance)|murder|serial killer/i, 'Stories'],
     // 2026-12-03: ASMR & Immersive was split. A roleplay is a story
-    // being told and went to Stories; triggers and ambience went to
-    // Relaxation. Asked in that order, so a roleplay is never Relaxing.
-    [/roleplay|\brp\b|girlfriend|boyfriend|friends to lovers|comfort audio|\bf4[amf]\b|\bm4[afm]\b/i, 'Stories'],
+    // being told and went to Stories (its ASMR & Roleplay section);
+    // triggers and ambience went to Relaxation. Asked in that order, so
+    // a roleplay is never Relaxing.
+    [/roleplay|\brp\b|girlfriend|boyfriend|friends to lovers|comfort audio|\bf4[amf]\b|\bm4[afm]\b/i, 'ASMR & Roleplay'],
     [/\basmr\b|whisper|tingl|mouth sound|ear ?to ?ear|scalp massage|tapping|no talking/i, 'Relaxing ASMR'],
     [/sound ?bath|sound therapy|solfeggio|cortisol|stress relief|neuro|\b8d\b|parasympathetic/i, 'Sound Therapy'],
     [/ambien(t|ce)|immersive|soundscape|rain ?sounds?|fireplace|white noise|chillout|lounge/i, 'Lo-Fi & Chill'],
