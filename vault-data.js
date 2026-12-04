@@ -9433,21 +9433,35 @@
   // old shelf back over the new one — and the change is gone from the
   // cloud. Writing the row cannot prevent that; this can.
   //
-  // Each op is named, and done ops are recorded in `vault:applied` —
-  // INSIDE the synced prefix, on purpose, unlike the local flags above.
-  // Those guard moves of records every device already has; here the
-  // marker and the records it describes travel in the same row, so a
-  // stale push that drops the records drops the marker too, and the
-  // next device running this code puts both back. Once the marker is
-  // there the op never runs again, so a playlist Damian deletes later
-  // stays deleted.
+  // An op is not a step that runs once. It is a STATE — these records
+  // here, that one gone — checked again after every pull, so whichever
+  // device next runs this code puts back what a stale push took away.
+  //
+  // The first version ran each op once and trusted a done-marker in
+  // `vault:applied`, on the theory that marker and records travel in
+  // one row. They don't travel together: they are different KEYS, and a
+  // pull skips a dirty key but takes the rest. The same night a phone
+  // holding Podcasts dirty took the new marker, kept its old shelf and
+  // pushed both — eleven channels gone, and a marker swearing they were
+  // there. So the marker now only records that an op has been seen.
+  // What keeps a record Damian deletes from coming back is
+  // `vault:dropped`, written by forget() when the record is one an op
+  // wants. A split between those two keys can, at worst, bring back
+  // something he deleted. It can no longer lose something he has.
   //
   // Run only after the cloud has spoken (vault-app.js), never on an
-  // empty library, and every op is idempotent on its own as well.
-  var APPLIED = 'vault:applied';
+  // empty library.
+  var APPLIED = 'vault:applied', DROPPED = 'vault:dropped';
   var listId = function (u) {
     try { return new URL(String(u || '')).searchParams.get('list') || ''; } catch (e) { return ''; }
   };
+  // What makes two links the same thing: a playlist is its list= id,
+  // however it was linked; anything else is its URL, ignoring case and a
+  // trailing slash (youtube.com/@TheWhyFiles is youtube.com/@thewhyfiles).
+  function linkKey(u) {
+    var s = String(u || ''), id = /\/playlist\?/.test(s) ? listId(s) : '';
+    return id ? 'list:' + id : 'url:' + s.toLowerCase().replace(/\/+$/, '');
+  }
   function findAnywhere(test) {
     for (var i = 0; i < SHELVES.length; i++) {
       var arr = list(SHELVES[i]);
@@ -9464,97 +9478,154 @@
       createdAt: now, updatedAt: now
     }, fields);
   }
-  // Insert into a shelf at `at` (a function of the shelf's array),
-  // unless that playlist is already filed somewhere; `order` stays dense.
-  function insertPlaylist(shelf, rec, at) {
-    var id = listId(rec.url);
-    if (findAnywhere(function (x) { return x.id === rec.id || (id && listId(x.url) === id && /\/playlist\?/.test(x.url || '')); })) return false;
-    var arr = list(shelf).slice();
-    var i = Math.max(0, Math.min(arr.length, at(arr)));
-    arr.splice(i, 0, rec);
-    arr.forEach(function (x, n) { x.order = n; });
-    return replaceAll(shelf, arr);
+  var FRONT = function () { return 0; };
+  var END = function (arr) { return arr.length; };
+  function beforeFirst(cat) {
+    return function (arr) {
+      var i = arr.findIndex(function (x) { return x.category === cat; });
+      return i < 0 ? 0 : i;
+    };
   }
 
+  // Podcasts → For Strange Topics (Damian, 2026-12-03): the channel of
+  // each strange-topics podcast he keeps, in his order. The names are
+  // the channels' own, which are also his playlists' creators, so a
+  // channel card and that creator's playlists find each other.
+  var STRANGE_CHANNELS = [
+    ['chp_area52investigations', 'Area52', 'https://www.youtube.com/@Area52Investigations',
+     'https://yt3.googleusercontent.com/bIActT2ClGcDS3tsK-5NicnhJggftNZsDjKue-Gza31bl5FVo72_rjlMEpDZbciDqOBxl-snGw=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_blurrycreatures', 'Blurry Creatures Podcast', 'https://www.youtube.com/@blurrycreatures',
+     'https://yt3.googleusercontent.com/2GMGxw1Q1mcrx5SEgxLBL5J53q4byWNqiCagzT93ZJLHmv98Z_nY7aNcc3IDpF8RQAHMuGtRKQ=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_ninjasarebutterfliesshow', 'Ninjas Are Butterflies', 'https://www.youtube.com/@ninjasarebutterfliesshow',
+     'https://yt3.googleusercontent.com/cwvuCjyelwCUNHzarMCQcHNlya0_YtlFyF1_fYXVCR5g0PFyjlZ8ftSEvAze8U-jd8IFZjHsEw=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_alientheoriststheorizing', 'Alien Theorists Theorizing', 'https://www.youtube.com/@AlienTheoristsTheorizing',
+     'https://yt3.googleusercontent.com/U1u-gV3LtzwYI-lJtxjF4WGBRkcUDho1d-z4xaZMsjzZWQOcg87fadCCBBbNZ4h8_GBHILr8OA=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_thewhyfiles', 'The Why Files', 'https://www.youtube.com/@TheWhyFiles',
+     'https://yt3.googleusercontent.com/DUUYgkoiYIqiSeCBct3K_RtDbq_veVmcja2Ve0mOF12ozGtEgqF5sP0ITq5UMcbaW-9W4MLcDg=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_morgueofficial', 'MorgueOfficial', 'https://www.youtube.com/@morgueofficial',
+     'https://yt3.googleusercontent.com/ytc/AIdro_kWy0jaX18LaXwzIH_CANiIyx3c176s-4OlF9CFPEDsOkw=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_thirdeyedrops', 'THIRD EYE DROPS with Michael Phillip', 'https://www.youtube.com/@THIRDEYEDROPS',
+     'https://yt3.googleusercontent.com/QRewkqfjPiMf_n9KAv6tgEBy2R1hKkFgSmPlqRca3qYhne76Rm4__CtithRn8IHuMeAaN6N5=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_metaphysicalshow', 'Metaphysical', 'https://www.youtube.com/@metaphysicalshow',
+     'https://yt3.googleusercontent.com/pGMGNubGthRZkQehyGDkxBmHbDD6ozTza3LFxYI6W49BwHM2BGJaqM7PwCI3p-kbqFDuVMIJkMc=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_jessemichels', 'Jesse Michels', 'https://www.youtube.com/@JesseMichels',
+     'https://yt3.googleusercontent.com/6zUXelF5bf4NhjYp2lI3fxAsAI9sQmD9yoszqkELp-thWlxH5wvTLN72-bprSBg4AwE431lTG2c=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_theinbetweentales', 'The InBetween', 'https://www.youtube.com/@TheInBetweenTales',
+     'https://yt3.googleusercontent.com/pIfWkmCJYhT39sOWzv2HgtC7PhIFrhddk_wzgj3YphDCx_BetsFaJJxkWQ9EET72d5C5a4QU=s240-c-k-c0x00ffffff-no-rj'],
+    ['chp_milehigher', 'Mile Higher', 'https://www.youtube.com/@MileHigher',
+     'https://yt3.googleusercontent.com/vw-IZyzjyGW9lyVhj6nKOql0npBAdCMR6yvhxaxu_w8zQ7saM_Qz1XYLkaDLCptpXFvUYr7m=s240-c-k-c0x00ffffff-no-rj']
+  ];
+
+  // Each op: `drop` — record ids that must not be on any shelf;
+  // `keep` — records that must be, unless Damian deleted them. A kept
+  // record already filed under the same link counts as present (he may
+  // have added it himself); with `adopt`, a bare one he added by hand
+  // gets the channel's picture and name. `together`: after a repair the
+  // op's records are regrouped in its own order at the end of their
+  // shelf, so a healed channel does not land after the ones that
+  // survived.
   var OPS = [
     // "High Times ~ Good Vibes" replaces Chill Rap at the very front of
     // Relaxation, and inherits its heart and five stars (Damian's call).
-    { id: 'relax-high-times-2026-12-03', run: function () {
-      var chill = findAnywhere(function (x) {
-        return x.id === 'ei_ms1a1sdm_1fvqxf' || listId(x.url) === 'PLC21gGXpcreGFymnAcoT0Yd1KshSwd_vV';
-      });
-      if (chill) remove(chill.shelf, chill.rec.id);
-      insertPlaylist('playlists', opRecord({
+    // Chill Rap goes by its id alone, so a Chill Rap he files again
+    // himself is left alone.
+    { id: 'relax-high-times-2026-12-03',
+      drop: ['ei_ms1a1sdm_1fvqxf'],
+      keep: [{ shelf: 'playlists', at: FRONT, rec: {
         id: 'rx_high_times', title: 'High Times ~ Good Vibes', creator: 'Damian',
         url: 'https://www.youtube.com/playlist?list=PLHQOvLdEALWk',
         cover: 'https://i.ytimg.com/vi/oJYC8aq5q3A/hqdefault.jpg',
-        category: 'Lo-Fi & Chill', favorite: true, rating: 5
-      }), function () { return 0; });
-    } },
+        category: 'Lo-Fi & Chill', favorite: true, rating: 5 } }] },
     // "Beyond the Frequency" in front of every other EDM / Electronic entry.
-    { id: 'edm-beyond-frequency-2026-12-03', run: function () {
-      insertPlaylist('playlists', opRecord({
+    { id: 'edm-beyond-frequency-2026-12-03',
+      keep: [{ shelf: 'playlists', at: beforeFirst('EDM / Electronic'), rec: {
         id: 'edm_beyond_frequency', title: 'Beyond the Frequency', creator: 'Damian',
         url: 'https://www.youtube.com/playlist?list=PLFeTyD6KInwQ',
         cover: 'https://i.ytimg.com/vi/20S_jKn6xuc/hqdefault.jpg',
-        category: 'EDM / Electronic'
-      }), function (arr) {
-        var i = arr.findIndex(function (x) { return x.category === 'EDM / Electronic'; });
-        return i < 0 ? 0 : i;
-      });
-    } },
-    // Podcasts → For Strange Topics (Damian, 2026-12-03): the channel of
-    // each strange-topics podcast he keeps, in his order. The names are
-    // the channels' own, which are also his playlists' creators, so a
-    // channel card and that creator's playlists find each other.
-    { id: 'podcasts-strange-channels-2026-12-03', run: function () {
-      [
-        ['chp_area52investigations', 'Area52', 'https://www.youtube.com/@Area52Investigations',
-         'https://yt3.googleusercontent.com/bIActT2ClGcDS3tsK-5NicnhJggftNZsDjKue-Gza31bl5FVo72_rjlMEpDZbciDqOBxl-snGw=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_blurrycreatures', 'Blurry Creatures Podcast', 'https://www.youtube.com/@blurrycreatures',
-         'https://yt3.googleusercontent.com/2GMGxw1Q1mcrx5SEgxLBL5J53q4byWNqiCagzT93ZJLHmv98Z_nY7aNcc3IDpF8RQAHMuGtRKQ=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_ninjasarebutterfliesshow', 'Ninjas Are Butterflies', 'https://www.youtube.com/@ninjasarebutterfliesshow',
-         'https://yt3.googleusercontent.com/cwvuCjyelwCUNHzarMCQcHNlya0_YtlFyF1_fYXVCR5g0PFyjlZ8ftSEvAze8U-jd8IFZjHsEw=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_alientheoriststheorizing', 'Alien Theorists Theorizing', 'https://www.youtube.com/@AlienTheoristsTheorizing',
-         'https://yt3.googleusercontent.com/U1u-gV3LtzwYI-lJtxjF4WGBRkcUDho1d-z4xaZMsjzZWQOcg87fadCCBBbNZ4h8_GBHILr8OA=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_thewhyfiles', 'The Why Files', 'https://www.youtube.com/@TheWhyFiles',
-         'https://yt3.googleusercontent.com/DUUYgkoiYIqiSeCBct3K_RtDbq_veVmcja2Ve0mOF12ozGtEgqF5sP0ITq5UMcbaW-9W4MLcDg=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_morgueofficial', 'MorgueOfficial', 'https://www.youtube.com/@morgueofficial',
-         'https://yt3.googleusercontent.com/ytc/AIdro_kWy0jaX18LaXwzIH_CANiIyx3c176s-4OlF9CFPEDsOkw=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_thirdeyedrops', 'THIRD EYE DROPS with Michael Phillip', 'https://www.youtube.com/@THIRDEYEDROPS',
-         'https://yt3.googleusercontent.com/QRewkqfjPiMf_n9KAv6tgEBy2R1hKkFgSmPlqRca3qYhne76Rm4__CtithRn8IHuMeAaN6N5=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_metaphysicalshow', 'Metaphysical', 'https://www.youtube.com/@metaphysicalshow',
-         'https://yt3.googleusercontent.com/pGMGNubGthRZkQehyGDkxBmHbDD6ozTza3LFxYI6W49BwHM2BGJaqM7PwCI3p-kbqFDuVMIJkMc=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_jessemichels', 'Jesse Michels', 'https://www.youtube.com/@JesseMichels',
-         'https://yt3.googleusercontent.com/6zUXelF5bf4NhjYp2lI3fxAsAI9sQmD9yoszqkELp-thWlxH5wvTLN72-bprSBg4AwE431lTG2c=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_theinbetweentales', 'The InBetween', 'https://www.youtube.com/@TheInBetweenTales',
-         'https://yt3.googleusercontent.com/pIfWkmCJYhT39sOWzv2HgtC7PhIFrhddk_wzgj3YphDCx_BetsFaJJxkWQ9EET72d5C5a4QU=s240-c-k-c0x00ffffff-no-rj'],
-        ['chp_milehigher', 'Mile Higher', 'https://www.youtube.com/@MileHigher',
-         'https://yt3.googleusercontent.com/vw-IZyzjyGW9lyVhj6nKOql0npBAdCMR6yvhxaxu_w8zQ7saM_Qz1XYLkaDLCptpXFvUYr7m=s240-c-k-c0x00ffffff-no-rj']
-      ].forEach(function (c) {
-        var url = c[2].toLowerCase();
-        if (findAnywhere(function (x) { return x.id === c[0] || String(x.url || '').toLowerCase() === url; })) return;
-        var arr = list('podcasts').slice();
-        arr.push(opRecord({ id: c[0], title: c[1], creator: c[1], url: c[2], cover: c[3], category: 'Podcasts' }));
-        arr.forEach(function (x, n) { x.order = n; });
-        replaceAll('podcasts', arr);
-      });
-    } }
+        category: 'EDM / Electronic' } }] },
+    { id: 'podcasts-strange-channels-2026-12-03', together: true,
+      keep: STRANGE_CHANNELS.map(function (c) {
+        return { shelf: 'podcasts', at: END, adopt: true,
+          rec: { id: c[0], title: c[1], creator: c[1], url: c[2], cover: c[3], category: 'Podcasts' } };
+      }) }
   ];
 
+  function opWants(rec) {
+    var key = linkKey(rec.url);
+    return OPS.some(function (op) {
+      return (op.keep || []).some(function (k) { return k.rec.id === rec.id || linkKey(k.rec.url) === key; });
+    });
+  }
+  // A channel added by hand arrives bare — no picture, its handle for a
+  // name. Give it what the op knows, but never overwrite what he chose.
+  function adopt(hit, rec) {
+    var r = hit.rec, patch = {};
+    var handle = (String(r.url || '').match(/\/@([^\/?#]+)/) || [])[1];
+    if (!r.cover) patch.cover = rec.cover;
+    if (handle && r.title === handle) patch.title = rec.title;
+    if (handle && (!r.creator || r.creator === handle)) patch.creator = rec.creator;
+    if (!Object.keys(patch).length) return false;
+    update(hit.shelf, r.id, patch);
+    return true;
+  }
+  function settle(op, dropped) {
+    var changed = false;
+    (op.drop || []).forEach(function (id) {
+      var hit = findAnywhere(function (x) { return x.id === id; });
+      if (hit) { remove(hit.shelf, id); changed = true; }
+    });
+    (op.keep || []).forEach(function (k) {
+      var key = linkKey(k.rec.url);
+      if (dropped[k.rec.id] || dropped[key]) return;
+      var hit = findAnywhere(function (x) { return x.id === k.rec.id || linkKey(x.url) === key; });
+      if (hit) { if (k.adopt && adopt(hit, k.rec)) changed = true; return; }
+      var arr = list(k.shelf).slice();
+      arr.splice(Math.max(0, Math.min(arr.length, k.at(arr))), 0, opRecord(k.rec));
+      arr.forEach(function (x, n) { x.order = n; });
+      replaceAll(k.shelf, arr);
+      changed = true;
+    });
+    if (changed && op.together) {
+      var shelf = op.keep[0].shelf, mine = [], rest = [];
+      list(shelf).forEach(function (x) {
+        var at = -1, key = linkKey(x.url);
+        op.keep.forEach(function (k, i) { if (at < 0 && (k.rec.id === x.id || linkKey(k.rec.url) === key)) at = i; });
+        if (at < 0) rest.push(x); else mine.push({ at: at, rec: x });
+      });
+      mine.sort(function (a, b) { return a.at - b.at; });
+      var out = rest.concat(mine.map(function (m) { return m.rec; }));
+      out.forEach(function (x, n) { x.order = n; });
+      replaceAll(shelf, out);
+    }
+    return changed;
+  }
+
+  // Deleting, as Damian does it (the page's Delete buttons). A record an
+  // op wants is noted in `vault:dropped` by id and by link, so no op puts
+  // it back. move() calls remove() directly and leaves no note.
+  function forget(shelf, id) {
+    var gone = remove(shelf, id);
+    if (gone && opWants(gone)) {
+      var d = storeGet(DROPPED) || {}, now = Date.now();
+      d[gone.id] = now;
+      d[linkKey(gone.url)] = now;
+      storeSet(DROPPED, d);
+    }
+    return gone;
+  }
+
+  // Returns the ops that changed anything this time.
   function applyOps() {
     var total = 0;
     SHELVES.forEach(function (s) { total += list(s).length; });
     if (!total) return [];
-    var done = storeGet(APPLIED) || {};
-    var ran = [];
+    var done = storeGet(APPLIED) || {}, dropped = storeGet(DROPPED) || {};
+    var ran = [], fresh = false;
     OPS.forEach(function (op) {
-      if (done[op.id]) return;
-      op.run();
-      done[op.id] = Date.now();
-      ran.push(op.id);
+      if (settle(op, dropped)) ran.push(op.id);
+      if (!done[op.id]) { done[op.id] = Date.now(); fresh = true; }
     });
-    if (ran.length) storeSet(APPLIED, done);
+    if (fresh) storeSet(APPLIED, done);
     return ran;
   }
 
@@ -9621,7 +9692,7 @@
     list: list,
     add: add,
     update: update,
-    remove: remove,
+    remove: forget,
     move: move,
     replaceAll: replaceAll,
     touch: touch,
