@@ -273,14 +273,18 @@
           { hash: '/', label: 'Library' },
           { hash: '/favourites', label: 'Favorites' },
           { hash: '/live', label: 'Live Streams' },
-          { hash: '/c/relax', label: 'Relaxation' },
           { hash: '/c/stories', label: 'Stories' },
           { hash: '/c/podcasts', label: 'Podcasts' },
-          { hash: '/c/music', label: 'Music' },
           { hash: '/c/gaming', label: 'Gaming' },
           { hash: '/c/scary', label: 'Scary Videos' },
           { hash: '/c/vlogs', label: 'Vlog-Like' },
           { hash: '/c/episodes', label: 'Favorite Videos & Episodes' },
+          // Music became these three on 2026-12-03; with Relaxation
+          // they are the mood block at the foot of the sidebar.
+          { hash: '/c/relax', label: 'Relaxation' },
+          { hash: '/c/dark', label: 'Dark / Gothic / Horror / Romance' },
+          { hash: '/c/edm', label: 'EDM / Electronic' },
+          { hash: '/c/fantasy', label: 'Fantasy' },
           { hash: '/capture', label: 'Capture' },
           { hash: '/about', label: 'About' },
           // The Journal was removed on 2026-09-03. `#/journal` falls

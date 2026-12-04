@@ -62,16 +62,6 @@
       tint: '#ff2e88', verb: 'Watch', reads: ['Stories'] },
     { key: 'podcasts', label: 'Podcasts', noun: 'Featured series', sigil: 'sg-wave',
       tint: '#8fb2ff', verb: 'Listen', reads: ['Podcasts'] },
-    // 2026-12-03: chosen Chill, Binaural and ASMR entries, as three
-    // categories of their own — see vault-data.js §RELAXATION.
-    { key: 'relax', label: 'Relaxation', noun: 'Featured', sigil: 'sg-lotus',
-      tint: '#2ee6ff', verb: 'Play', reads: ['Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR'] },
-    { key: 'asmr', label: 'ASMR & Immersive', noun: 'Featured', sigil: 'sg-flame',
-      tint: '#ff5fa8', verb: 'Listen', reads: ['ASMR & Immersive Experience'] },
-    { key: 'music', label: 'Music', noun: 'Featured record', sigil: 'sg-moon',
-      tint: '#ff2e88', verb: 'Play',
-      reads: ['Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
-              'EDM / Electronic', 'Fantasy'] },
     { key: 'gaming', label: 'Gaming', noun: 'Current obsession', sigil: 'sg-pad',
       tint: '#2ee6ff', verb: 'Play', reads: ['Gaming'] },
     { key: 'scary', label: 'Scary Videos', noun: 'Featured', sigil: 'sg-orn',
@@ -80,7 +70,25 @@
       tint: '#ff5fa8', verb: 'Watch', reads: ['Vlog-Like'] },
     { key: 'episodes', label: 'Favorite Videos & Episodes', noun: 'Featured',
       sigil: 'sg-spark', tint: '#ff2e88', verb: 'Watch',
-      reads: ['Favorite Videos & Episodes'] }
+      reads: ['Favorite Videos & Episodes'] },
+    { key: 'asmr', label: 'ASMR & Immersive', noun: 'Featured', sigil: 'sg-flame',
+      tint: '#ff5fa8', verb: 'Listen', reads: ['ASMR & Immersive Experience'] },
+    // THE MOOD BLOCK. 2026-12-03, Damian: Music is gone — its Chill and
+    // Binaural Beats entries were deleted at his request, and its other
+    // three categories are collections of their own — and they sit
+    // with Relaxation at the foot of My Collections, below a line.
+    // `band` is what draws that line (sideNav).
+    //
+    // Relaxation is chosen Chill, Binaural and ASMR entries, as three
+    // categories of its own — see vault-data.js §RELAXATION.
+    { key: 'relax', label: 'Relaxation', noun: 'Featured', sigil: 'sg-lotus', band: 'mood',
+      tint: '#2ee6ff', verb: 'Play', reads: ['Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR'] },
+    { key: 'dark', label: 'Dark / Gothic / Horror / Romance', noun: 'Featured record', sigil: 'sg-moon', band: 'mood',
+      tint: '#ff3d6e', verb: 'Play', reads: ['Dark / Gothic / Horror / Romance'] },
+    { key: 'edm', label: 'EDM / Electronic', noun: 'Featured record', sigil: 'sg-spark', band: 'mood',
+      tint: '#ff2e88', verb: 'Play', reads: ['EDM / Electronic'] },
+    { key: 'fantasy', label: 'Fantasy', noun: 'Featured record', sigil: 'sg-moon', band: 'mood',
+      tint: '#2ee6ff', verb: 'Play', reads: ['Fantasy'] }
   ];
 
   // Which group owns a category. Built once, because it is asked
@@ -134,8 +142,6 @@
     'Lo-Fi & Chill': 'playlists',
     'Sound Therapy': 'playlists',
     'Relaxing ASMR': 'immersive',
-    'Chill': 'playlists',
-    'Binaural Beats': 'playlists',
     'Dark / Gothic / Horror / Romance': 'playlists',
     'EDM / Electronic': 'playlists',
     'Fantasy': 'playlists',
@@ -182,7 +188,10 @@
   // before tabKey is ever consulted.
   var TAB_ALIAS = {
     // The tabs the shelf era had.
-    horror: 'stories', spicy: 'asmr', playlists: 'music', games: 'gaming',
+    horror: 'stories', spicy: 'asmr', games: 'gaming',
+    // Music was split into Dark, EDM and Fantasy on 2026-12-03 and has
+    // no single successor, so its old links open the whole Library.
+    music: 'all', playlists: 'all',
     // Storage shelves, which were briefly hashes of their own.
     creepypasta: 'stories', trueHorror: 'stories', immersive: 'asmr',
     // 'watch' held four categories that are now four separate tabs,
@@ -219,9 +228,9 @@
   // ranks last and sorts alphabetically among its own kind.
   var CAT_ORDER = [
     'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
-    'ASMR & Immersive Experience', 'Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
-    'EDM / Electronic', 'Fantasy',
-    'Gaming', 'Scary Videos', 'Vlog-Like', 'Favorite Videos & Episodes'
+    'ASMR & Immersive Experience',
+    'Gaming', 'Scary Videos', 'Vlog-Like', 'Favorite Videos & Episodes',
+    'Dark / Gothic / Horror / Romance', 'EDM / Electronic', 'Fantasy'
   ];
   function catRank(k) { var i = CAT_ORDER.indexOf(k); return i < 0 ? 99 : i; }
 
@@ -472,7 +481,7 @@
   // reference; the record field is still `favorite`.
   var SHORT_CAT = {
     'Dark / Gothic / Horror / Romance': 'Dark & Gothic', 'EDM / Electronic': 'EDM',
-    'Binaural Beats': 'Binaural', 'Favorite Videos & Episodes': 'Favorite',
+    'Favorite Videos & Episodes': 'Favorite',
     'ASMR & Immersive Experience': 'ASMR', 'Relaxing ASMR': 'ASMR', 'Lo-Fi & Chill': 'Lo-Fi',
     'Scary Videos': 'Scary', 'Vlog-Like': 'Vlog', 'Podcasts': 'Podcast'
   };
@@ -483,8 +492,7 @@
     'Stories': ['ti-book', 'rose'], 'Podcasts': ['ti-mic', 'pink'],
     'Lo-Fi & Chill': ['ti-vinyl', 'pink'], 'Sound Therapy': ['ti-rings', 'cyan'],
     'Relaxing ASMR': ['ti-whisper', 'cyan'], 'ASMR & Immersive Experience': ['ti-whisper', 'cyan'],
-    'Chill': ['ti-moon', 'blue'], 'Binaural Beats': ['ti-rings', 'cyan'],
-    'Dark / Gothic / Horror / Romance': ['ti-eye', 'rose'], 'EDM / Electronic': ['ti-bolt', 'pink'],
+    'Dark / Gothic / Horror / Romance': ['ti-moon', 'rose'], 'EDM / Electronic': ['ti-bolt', 'pink'],
     'Fantasy': ['ti-castle', 'cyan'], 'Gaming': ['ti-pad', 'cyan'], 'Scary Videos': ['ti-eye', 'rose'],
     'Vlog-Like': ['ti-camera', 'cyan'], 'Favorite Videos & Episodes': ['ti-heart', 'rose']
   };
@@ -493,7 +501,7 @@
   // A collection's mark in the sidebar and on the hero.
   var GROUP_ICON = {
     stories: 'ti-book', podcasts: 'ti-mic', relax: 'sg-lotus', asmr: 'ti-whisper',
-    music: 'ti-note', gaming: 'ti-pad', scary: 'ti-eye', vlogs: 'ti-camera',
+    dark: 'ti-moon', edm: 'ti-bolt', fantasy: 'ti-castle', gaming: 'ti-pad', scary: 'ti-eye', vlogs: 'ti-camera',
     episodes: 'ti-heart', unfiled: 'ti-stack'
   };
   var groupIcon = function (k) { return GROUP_ICON[k] || 'ti-stack'; };
@@ -501,7 +509,8 @@
   // A tag that only repeats the page it is on says nothing there.
   var PAGE_SKIP = {
     gaming: { gaming: 1 }, podcasts: { podcast: 1 }, vlogs: { vlog: 1 },
-    scary: { horror: 1 }, stories: {}, episodes: {}
+    scary: { horror: 1 }, stories: {}, episodes: {},
+    dark: { gothic: 1 }, edm: { edm: 1 }, fantasy: { fantasy: 1 }
   };
 
   // WHAT SHAPE OF THING the link is — the card's top-right corner,
@@ -691,7 +700,7 @@
   function credoBand() {
     var counts = catCounts();
     var house = HOUSE();
-    var ways = ['stories', 'podcasts', 'music', 'gaming'].map(shelfOf);
+    var ways = ['stories', 'podcasts', 'relax', 'gaming'].map(shelfOf);
 
     return '<section class="hd-band hd-night hd-credo">' +
         '<div class="hd-credo__say">' +
@@ -817,7 +826,9 @@
     stories: 'Creepypasta, true crime, compilations and the roleplays you keep coming back to.',
     podcasts: 'Conversations about the craft, the business and everything in between.',
     asmr: 'Everything that was here moved on 3 December 2026 — the calm into Relaxation, the roleplays into Stories.',
-    music: 'Every playlist you keep, from gothic romance to festival sets.',
+    dark: 'Gothic romance, dark academia and candlelit requiems.',
+    edm: 'Festival sets, synthwave and late-night bass.',
+    fantasy: 'Taverns, bards and the long road through the old forest.',
     gaming: 'The channels, runs and lobbies worth watching again.',
     scary: 'The footage that keeps the lights on.',
     vlogs: 'Overnights, road trips and other people’s lives.',
@@ -1209,7 +1220,7 @@
   // its own band, so Relaxation, Gaming and Stories never look alike.
   // Values are object-position Y, read off the picture's bright spots.
   var HERO_BAND = {
-    all: 52, relax: 66, stories: 27, podcasts: 40, asmr: 75, music: 58,
+    all: 52, relax: 66, stories: 27, podcasts: 40, asmr: 75, dark: 12, edm: 58, fantasy: 79,
     gaming: 47, scary: 20, vlogs: 84, episodes: 34, unfiled: 90, fav: 62, live: 71
   };
   function neonHero(o) {
@@ -1327,8 +1338,12 @@
         '<span>Damula Library</span><i>' + all.length.toLocaleString() + '</i></a>' +
       '<section class="ms-side__sec" aria-labelledby="msSideCol">' +
         '<h2 class="ms-side__h" id="msSideCol">' + use('ti-stack', 17) + 'My Collections</h2>' +
-        '<ul>' + LIVE().filter(function (g) { return n[g.key]; }).map(function (g) {
-          return row('#/c/' + g.key, groupIcon(g.key), g.label, n[g.key],
+        '<ul>' + LIVE().filter(function (g) { return n[g.key]; }).map(function (g, i, shown) {
+          // A line above the mood block — Relaxation and the music —
+          // only when something sits above it to be set apart from.
+          var rule = g.band && i > 0 && !shown[i - 1].band
+            ? '<li class="ms-side__rule" role="separator"></li>' : '';
+          return rule + row('#/c/' + g.key, groupIcon(g.key), g.label, n[g.key],
             state.route === 'group' && state.page === g.key);
         }).join('') + '</ul>' +
       '</section>' +

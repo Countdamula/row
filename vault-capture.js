@@ -138,19 +138,21 @@
     [/\basmr\b|whisper|tingl|mouth sound|ear ?to ?ear|scalp massage|tapping|no talking/i, 'Relaxing ASMR'],
     [/sound ?bath|sound therapy|solfeggio|cortisol|stress relief|neuro|\b8d\b|parasympathetic/i, 'Sound Therapy'],
     [/ambien(t|ce)|immersive|soundscape|rain ?sounds?|fireplace|white noise|chillout|lounge/i, 'Lo-Fi & Chill'],
-    [/binaural|isochronic|\d{2,4} ?hz\b|delta waves?|theta waves?|gamma waves?/i, 'Binaural Beats'],
+    [/binaural|isochronic|\d{2,4} ?hz\b|delta waves?|theta waves?|gamma waves?/i, 'Sound Therapy'],
     [/\bpodcast\b|\bep(isode)? ?\d+\b|\binterview\b|in conversation/i, 'Podcasts'],
     [/gameplay|walkthrough|speedrun|playthrough|let'?s play|\bspeed ?run\b|boss fight/i, 'Gaming'],
     [/haunted|paranormal|\bghost\b|poltergeist|disturbing|unexplained|caught on camera/i, 'Scary Videos'],
     [/\bvlog\b|day in (my|the) life|week in my life|morning routine|come with me/i, 'Vlog-Like'],
-    [/lo-?fi|chill(hop| beats)?|study beats|relax(ing)?|calm/i, 'Chill'],
+    [/lo-?fi|chill(hop| beats)?|study beats|relax(ing)?|calm/i, 'Lo-Fi & Chill'],
     [/\bedm\b|techno|trance|dubstep|house mix|electronic|synthwave|drum ?(and|&|n) ?bass/i, 'EDM / Electronic'],
     [/fantasy|celtic|medieval|tavern|elven|bardcore|dungeon|folk ?music/i, 'Fantasy'],
     [/gothic|dark academia|vampire|victorian|baroque|requiem/i, 'Dark / Gothic / Horror / Romance']
   ];
 
-  var MUSIC = ['Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
-               'EDM / Electronic', 'Fantasy', 'Lo-Fi & Chill', 'Sound Therapy'];
+  // Chill and Binaural Beats were deleted on 2026-12-03; what they
+  // caught now files under Relaxation's Lo-Fi & Chill and Sound Therapy.
+  var MUSIC = ['Lo-Fi & Chill', 'Sound Therapy', 'Dark / Gothic / Horror / Romance',
+               'EDM / Electronic', 'Fantasy'];
 
   function keywordHit(text, only) {
     var s = String(text || '');
