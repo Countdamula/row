@@ -1534,6 +1534,24 @@
     // writes any other prefix, so no other dashboard page is
     // touched by anything that happens here.
     var remoteRef = { applied: false };
+    // §OPS (vault-data.js) run whenever the CLOUD has spoken: after the
+    // opening pull, and after any later remote data — realtime, or the
+    // re-pull when the phone comes back — which is exactly when a stale
+    // device's push would arrive and take a change back out. Never on
+    // the local copy before the pull: that may be the stale one.
+    var runOps = function () {
+      var ran = global.Vault.applyOps ? global.Vault.applyOps() : [];
+      if (!ran.length) return;
+      if (!U().safeToRepaint() || cmp.open || document.activeElement === $('msQ') || C().busyTyping()) return;
+      repaint();
+    };
+    global.addEventListener('sync:state', function (e) {
+      var d = e.detail || {};
+      if (d.appKey === 'vault' && d.state === 'pulled' && d.ok && !d.empty) runOps();
+    });
+    global.addEventListener('sync:applied', function (e) {
+      if ((e.detail || {}).appKey === 'vault') runOps();
+    });
     if (typeof global.initCloudSync === 'function') {
       global.initCloudSync({
         appKey: 'vault',

@@ -9424,6 +9424,103 @@
     return { moved: moved, records: now };
   }
 
+  // ═══ §OPS — CHANGES THAT HEAL THEMSELVES ════════════════════
+  // 2026-12-03. Damian: "make sure it syncs without disappearing".
+  //
+  // sync.js pushes a device's WHOLE local copy, and never lets a pull
+  // overwrite a key that device holds dirty. So a phone whose page was
+  // open before a change, tapped before its re-pull lands, pushes its
+  // old shelf back over the new one — and the change is gone from the
+  // cloud. Writing the row cannot prevent that; this can.
+  //
+  // Each op is named, and done ops are recorded in `vault:applied` —
+  // INSIDE the synced prefix, on purpose, unlike the local flags above.
+  // Those guard moves of records every device already has; here the
+  // marker and the records it describes travel in the same row, so a
+  // stale push that drops the records drops the marker too, and the
+  // next device running this code puts both back. Once the marker is
+  // there the op never runs again, so a playlist Damian deletes later
+  // stays deleted.
+  //
+  // Run only after the cloud has spoken (vault-app.js), never on an
+  // empty library, and every op is idempotent on its own as well.
+  var APPLIED = 'vault:applied';
+  var listId = function (u) {
+    try { return new URL(String(u || '')).searchParams.get('list') || ''; } catch (e) { return ''; }
+  };
+  function findAnywhere(test) {
+    for (var i = 0; i < SHELVES.length; i++) {
+      var arr = list(SHELVES[i]);
+      for (var j = 0; j < arr.length; j++) if (test(arr[j])) return { shelf: SHELVES[i], index: j, rec: arr[j] };
+    }
+    return null;
+  }
+  function opRecord(fields) {
+    var now = Date.now();
+    return Object.assign({
+      title: '', url: '', cover: '', creator: '', description: '', category: '',
+      lengthText: '', notes: '', rating: 0, favorite: false, queued: false,
+      openCount: 0, lastOpenedAt: null, source: '', importedFrom: '', legacyId: '',
+      createdAt: now, updatedAt: now
+    }, fields);
+  }
+  // Insert into a shelf at `at` (a function of the shelf's array),
+  // unless that playlist is already filed somewhere; `order` stays dense.
+  function insertPlaylist(shelf, rec, at) {
+    var id = listId(rec.url);
+    if (findAnywhere(function (x) { return x.id === rec.id || (id && listId(x.url) === id && /\/playlist\?/.test(x.url || '')); })) return false;
+    var arr = list(shelf).slice();
+    var i = Math.max(0, Math.min(arr.length, at(arr)));
+    arr.splice(i, 0, rec);
+    arr.forEach(function (x, n) { x.order = n; });
+    return replaceAll(shelf, arr);
+  }
+
+  var OPS = [
+    // "High Times ~ Good Vibes" replaces Chill Rap at the very front of
+    // Relaxation, and inherits its heart and five stars (Damian's call).
+    { id: 'relax-high-times-2026-12-03', run: function () {
+      var chill = findAnywhere(function (x) {
+        return x.id === 'ei_ms1a1sdm_1fvqxf' || listId(x.url) === 'PLC21gGXpcreGFymnAcoT0Yd1KshSwd_vV';
+      });
+      if (chill) remove(chill.shelf, chill.rec.id);
+      insertPlaylist('playlists', opRecord({
+        id: 'rx_high_times', title: 'High Times ~ Good Vibes', creator: 'Damian',
+        url: 'https://www.youtube.com/playlist?list=PLHQOvLdEALWk',
+        cover: 'https://i.ytimg.com/vi/oJYC8aq5q3A/hqdefault.jpg',
+        category: 'Lo-Fi & Chill', favorite: true, rating: 5
+      }), function () { return 0; });
+    } },
+    // "Beyond the Frequency" in front of every other EDM / Electronic entry.
+    { id: 'edm-beyond-frequency-2026-12-03', run: function () {
+      insertPlaylist('playlists', opRecord({
+        id: 'edm_beyond_frequency', title: 'Beyond the Frequency', creator: 'Damian',
+        url: 'https://www.youtube.com/playlist?list=PLFeTyD6KInwQ',
+        cover: 'https://i.ytimg.com/vi/20S_jKn6xuc/hqdefault.jpg',
+        category: 'EDM / Electronic'
+      }), function (arr) {
+        var i = arr.findIndex(function (x) { return x.category === 'EDM / Electronic'; });
+        return i < 0 ? 0 : i;
+      });
+    } }
+  ];
+
+  function applyOps() {
+    var total = 0;
+    SHELVES.forEach(function (s) { total += list(s).length; });
+    if (!total) return [];
+    var done = storeGet(APPLIED) || {};
+    var ran = [];
+    OPS.forEach(function (op) {
+      if (done[op.id]) return;
+      op.run();
+      done[op.id] = Date.now();
+      ran.push(op.id);
+    });
+    if (ran.length) storeSet(APPLIED, done);
+    return ran;
+  }
+
   function seedShelf(shelf) {
     var incoming = SEED[shelf] || [];
     if (!incoming.length) return 0;
@@ -9502,6 +9599,8 @@
     markLiveV1: markLiveV1,
     relaxV1: relaxV1,
     RELAX_PICK: RELAX_PICK,
+    applyOps: applyOps,
+    OPS: OPS,
     seedNow: seedNow,
     maybeSeedAfterSyncAttempt: maybeSeedAfterSyncAttempt,
   };
