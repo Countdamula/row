@@ -335,9 +335,12 @@
       '<button type="button" class="asc-back" data-act="sheet-close">' +
         '<span aria-hidden="true">←</span> Back</button>' +
       '<h2 class="hd-plate">' + esc(spec.title) + '</h2>' +
+      (spec.lede ? '<p class="asc-body">' + esc(spec.lede) + '</p>' : '') +
       '<div class="hd-form" id="hdForm">' + spec.fields.map(field).join('') + '</div>' +
+      '<p class="vt-err" id="hdFormErr" role="alert"></p>' +
       '<div class="asc-sheet__acts">' +
-        '<button type="button" class="asc-btn asc-btn--primary" data-act="form-save" data-autofocus>Save</button>' +
+        '<button type="button" class="asc-btn asc-btn--primary" data-act="form-save" data-autofocus>' +
+          esc(spec.saveLabel || 'Save') + '</button>' +
         '<button type="button" class="asc-btn asc-btn--quiet" data-act="sheet-close">Cancel</button>' +
         (spec.onDelete
           ? '<button type="button" class="asc-btn asc-btn--danger asc-btn--sm" data-act="form-del">' +
@@ -349,6 +352,19 @@
     // these opens because you intend to type.
     var first = $('hdForm').querySelector('input, textarea');
     if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+    // Enter in a one-line field is "Save", as it is in any form.
+    $('hdForm').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); ACTS['form-save'](); }
+    });
+    if (spec.onOpen) spec.onOpen();
+  }
+
+  // An onSave that refuses says why, under the fields, and keeps
+  // the sheet open.
+  function formError(msg) {
+    var n = $('hdFormErr');
+    if (n) n.textContent = msg || '';
+    return false;
   }
 
   function readForm() {
@@ -438,14 +454,51 @@
   function cssq(s) { return global.CSS && CSS.escape ? CSS.escape(s) : String(s); }
 
   // WHAT "ADD" MEANS DEPENDS ON WHERE YOU ARE STANDING.
-  // On the Games shelf a game is not a link, so the + , the n key
-  // and the tile all open the game form rather than the nine-field
-  // composer. Standing INSIDE an article, the thing you want
-  // another of is an article. Everywhere else nothing has changed.
+  // A game is not a link, so on a game page, or on Gaming's Games
+  // button, the + , the n key and the tile open the game form rather
+  // than the nine-field composer. On Gaming's Channels button they
+  // open the channel form; on its Videos button, the composer, with
+  // Gaming already chosen. Standing INSIDE an article, the thing you
+  // want another of is an article. Everywhere else nothing has changed.
   function addHere() {
     if (state.route === 'article') return A().ACTS['new-article']();
-    if ((state.route === 'group' && state.page === 'gaming') || state.route === 'game') return G().ACTS['add-game']();
+    if (state.route === 'game') return G().ACTS['add-game']();
+    if (state.route === 'group' && state.page === 'gaming') {
+      if (state.sub === 'f:game') return G().ACTS['add-game']();
+      if (state.sub === 'f:channel') return ACTS['add-channel']();
+    }
     openComposer({});
+  }
+
+  // ── §CHANNELS ──────────────────────────────────────────────
+  // A channel is an ordinary entry whose link is a YouTube channel,
+  // so it syncs, hearts, queues and edits like every other one. This
+  // only decides what counts as a channel link, and writes every one
+  // the same way — www, https, the bare path — so the same channel
+  // pasted twice is recognised as the same channel.
+  function channelUrl(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^@[\w.\-]+$/.test(s)) return 'https://www.youtube.com/' + s;
+    if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+    var u;
+    try { u = new URL(s); } catch (e) { return ''; }
+    if (u.hostname.replace(/^(www|m)\./i, '').toLowerCase() !== 'youtube.com') return '';
+    var m = u.pathname.match(/^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)/i);
+    return m ? 'https://www.youtube.com/' + m[1] : '';
+  }
+
+  // With no picture given, the newest thumbnail that creator already
+  // has in Gaming. A browser cannot read a channel page (YouTube
+  // sends no CORS headers), so the real avatar is not on offer.
+  function coverFor(name) {
+    var k = name.toLowerCase(), best = null;
+    H().allCards().forEach(function (d) {
+      if (d.cat !== 'Gaming' || !d.cover || d.creator.trim().toLowerCase() !== k) return;
+      if (H().gamingSlot(d) !== 'video') return;
+      if (!best || d.made > best.made) best = d;
+    });
+    return best ? best.cover : '';
   }
 
   var ACTS = {
@@ -701,7 +754,7 @@
       if (bad === false) return;
       formState = null;
       U().closeSheet();
-      U().toast('Saved');
+      U().toast(spec.toast || 'Saved');
       repaint();
     },
     'form-del': function () {
@@ -715,6 +768,67 @@
     },
 
     'sheet-close': function () { U().closeSheet(); },
+
+    'add-channel': function () {
+      var named = false;
+      form({
+        title: 'Add a channel',
+        lede: 'It lands under Gaming → Channels, and opening it takes you to the channel on YouTube.',
+        saveLabel: 'Save channel',
+        toast: 'Channel saved',
+        fields: [
+          { key: 'url', label: 'Channel link', type: 'url', placeholder: 'youtube.com/@name',
+            hint: 'A youtube.com/@name link, or just @name.' },
+          { key: 'title', label: 'Name', placeholder: 'Filled in from the link' },
+          { key: 'cover', label: 'Picture link (optional)', type: 'url', placeholder: 'https://…',
+            hint: 'Left empty, the card uses this creator’s newest video thumbnail.' }
+        ],
+        // The name follows the link until you type a name yourself.
+        onOpen: function () {
+          var url = $('hf_url'), name = $('hf_title');
+          name.addEventListener('input', function () { named = !!name.value.trim(); });
+          url.addEventListener('input', function () {
+            formError('');
+            if (named) return;
+            var h = H().handleOf(channelUrl(url.value));
+            name.value = /^@/.test(h) ? h.slice(1) : '';
+          });
+        },
+        onSave: function (v) {
+          var url = channelUrl(v.url);
+          if (!url) return formError('That isn’t a YouTube channel link — it should look like youtube.com/@name');
+          var dupe = H().allCards().filter(function (d) {
+            return channelUrl(d.url).toLowerCase() === url.toLowerCase();
+          })[0];
+          if (dupe) {
+            return formError(dupe.cat === 'Gaming' ? 'Already in Channels, as ' + dupe.title + '.'
+              : 'Already in your library, as ' + dupe.title + ' under ' + dupe.cat + '.');
+          }
+          var h = H().handleOf(url);
+          var title = String(v.title || '').trim() || h.replace(/^@/, '');
+          global.Vault.add(H().homeShelf('Gaming'), {
+            title: title, creator: title, url: url, category: 'Gaming',
+            cover: String(v.cover || '').trim() || coverFor(title)
+          });
+          // Land where the new card is.
+          if (state.route === 'group' && state.page === 'gaming') { state.sub = 'f:channel'; state.tag = 'all'; }
+        }
+      });
+    },
+
+    // "12 videos" on a channel card: that creator's section on the
+    // Videos button. Scrolling belongs to this click alone — a repaint
+    // never moves the page.
+    creator: function (el) {
+      var name = el.dataset.creator || '';
+      state.sub = 'all'; state.tag = 'all';
+      paintLists();
+      var sec = $(H().crewId(name));
+      if (!sec && state.q) { ACTS['clear-q'](); sec = $(H().crewId(name)); }
+      if (!sec) return U().toast('No videos by ' + name + ' yet');
+      sec.scrollIntoView({ behavior: U().reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      try { sec.focus({ preventScroll: true }); } catch (e) {}
+    },
 
     privacy: function () {
       U().openSheet(
