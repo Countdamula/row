@@ -593,8 +593,8 @@
       '<use href="#' + id + '"></use></svg>';
   }
 
-  function card(d, i, page, crewN) {
-    if (fmtOf(d) === 'channel') return chanCard(d, i, crewN || {});
+  function card(d, i, page, crew) {
+    if (fmtOf(d) === 'channel') return chanCard(d, i, crew || { n: {} });
     var t = shelfOf(d.tab);
     var badge = badgeOf(d, page);
     var fmt = fmtOf(d);
@@ -916,7 +916,7 @@
 
   // ── the tab row ──
   function subMatch(d, sub, page) {
-    if (page && page.key === 'gaming') return gamingSlot(d) === GAMING_SLOT[sub || 'all'];
+    if (page && SLOTTED[page.key]) return slotOf(d) === SLOT_OF_TAB[sub || 'all'];
     if (!sub || sub === 'all') return true;
     var k = sub.slice(2);
     if (sub.indexOf('g:') === 0) { var g = shelfOf(k); return d.tab === k || !!(g.key === k && g.flag && d[g.flag]); }
@@ -932,10 +932,10 @@
   }
 
   function tabsFor(page, items, state) {
-    if (page.key === 'gaming') {
+    if (SLOTTED[page.key]) {
       var n = { video: 0, channel: 0, game: 0 };
-      items.forEach(function (d) { n[gamingSlot(d)]++; });
-      return GAMING_TABS.map(function (t) { return { key: t[0], label: t[1], n: n[GAMING_SLOT[t[0]]] }; });
+      items.forEach(function (d) { n[slotOf(d)]++; });
+      return SLOTTED[page.key].tabs.map(function (t) { return { key: t[0], label: t[1], n: n[SLOT_OF_TAB[t[0]]] }; });
     }
     var tabs = [];
     var count = function (fn) { return items.filter(fn).length; };
@@ -972,13 +972,13 @@
   }
 
   // ── the grid ──
-  function grid(items, page, state, lead, crewN) {
+  function grid(items, page, state, lead, crew) {
     return '<div class="ms-grid' + (state.view === 'list' ? ' ms-grid--list' : '') + '">' + (lead || '') +
-      items.map(function (d, i) { return card(d, i, page, crewN); }).join('') + '</div>';
+      items.map(function (d, i) { return card(d, i, page, crew); }).join('') + '</div>';
   }
 
   function listsHtml(page, items, state) {
-    if (page.key === 'gaming') return gamingLists(page, items, state);
+    if (SLOTTED[page.key]) return slottedLists(page, items, state);
     if (!items.length) return emptyPage(page, state);
     // A collection of several categories, unfiltered, reads as one
     // headed grid per category — "Lo-Fi & Chill", "Sound Therapy" —
@@ -998,19 +998,32 @@
     return grid(items, page, state);
   }
 
-  // ── §GAMING: Videos / Channels / Games ──
-  // Damian, 2026-12-03: the Gaming page is three buttons and nothing
-  // else. Videos (playlists included) are read BY CREATOR, so a video
-  // added today lands beside everything else that channel made rather
-  // than at one end of the grid. Channels are entries whose link is a
-  // YouTube channel — fmtOf() already knew the shape — and opening one
-  // opens the channel. Games are the game records, as they were.
-  // 'all' is Videos, so arriving on the page, or any reset, lands there.
-  var GAMING_SLOT = { 'all': 'video', 'f:channel': 'channel', 'f:game': 'game' };
-  var GAMING_TABS = [['all', 'Videos'], ['f:channel', 'Channels'], ['f:game', 'Games']];
-  function gamingSlot(d) {
+  // ── §SLOTTED PAGES: what they hold / Channels / (Games) ──
+  // Damian, 2026-12-03: Gaming is three buttons and nothing else, and
+  // Podcasts got "the exact same channel setup" the same night. The
+  // first button is everything that is not a channel (or a game), read
+  // BY CREATOR, so an entry added today lands beside everything else
+  // that creator made rather than at one end of the grid. Channels are
+  // entries whose link is a YouTube channel — fmtOf() already knew the
+  // shape — and opening one opens the channel. Games are the game
+  // records, Gaming's alone. 'all' is the first button, so arriving on
+  // the page, or any reset, lands there.
+  var SLOTTED = {
+    gaming: { tabs: [['all', 'Videos'], ['f:channel', 'Channels'], ['f:game', 'Games']],
+      noun: ['video', 'videos'], icon: 'ti-pad' },
+    podcasts: { tabs: [['all', 'Playlists'], ['f:channel', 'For Strange Topics']],
+      noun: ['playlist', 'playlists'], icon: 'ti-mic' }
+  };
+  var SLOT_OF_TAB = { 'all': 'video', 'f:channel': 'channel', 'f:game': 'game' };
+  function slotOf(d) {
     var f = fmtOf(d);
     return f === 'channel' || f === 'game' ? f : 'video';
+  }
+  // What a slotted page calls its channel button — "Channels", or
+  // "For Strange Topics" on Podcasts.
+  function chanLabel(key) {
+    var t = SLOTTED[key] && SLOTTED[key].tabs.filter(function (x) { return x[0] === 'f:channel'; })[0];
+    return t ? t[1] : 'Channels';
   }
 
   var crewKey = function (name) { return String(name || '').trim().toLowerCase(); };
@@ -1021,29 +1034,31 @@
     return 'msCr-' + (k || 'x');
   }
 
-  // What the Gaming page knows about its creators, read from ALL of
-  // Gaming rather than the filtered view: a pill should not make a
-  // channel forget how many videos it has.
-  function gamingCrew() {
-    var n = {}, chan = {};
+  // What a slotted page knows about its creators, read from ALL of
+  // the page's categories rather than the filtered view: a pill should
+  // not make a channel forget how many videos it has.
+  function pageCrew(page) {
+    var n = {}, chan = {}, reads = page.group.reads, cfg = SLOTTED[page.key];
     allCards().forEach(function (d) {
-      if (d.cat !== 'Gaming') return;
-      var slot = gamingSlot(d), k = crewKey(d.creator || (slot === 'channel' ? d.title : ''));
+      if (reads.indexOf(d.cat) < 0) return;
+      var slot = slotOf(d), k = crewKey(d.creator || (slot === 'channel' ? d.title : ''));
       if (slot === 'video' && k) n[k] = (n[k] || 0) + 1;
       if (slot === 'channel' && k && !chan[k]) chan[k] = d;
     });
-    return { n: n, chan: chan };
+    return { n: n, chan: chan, noun: cfg.noun, icon: cfg.icon };
   }
 
-  function gamingLists(page, items, state) {
-    var crew = gamingCrew();
+  function slottedLists(page, items, state) {
+    var crew = pageCrew(page);
     if (state.sub === 'f:channel' || state.sub === 'f:game') {
-      var isChan = state.sub === 'f:channel';
+      var isChan = state.sub === 'f:channel', label = chanLabel(page.key);
       var tile = isChan ? addChannelTile() : addGameTile();
-      if (items.length) return grid(items, page, state, tile, crew.n);
+      if (items.length) return grid(items, page, state, tile, crew);
       var note = state.q || state.tag !== 'all' ? emptyPage(page, state)
         : isChan
-          ? '<div class="ms-empty"><strong>No channels yet.</strong><p>Add one with the tile below, or paste a YouTube channel link into Capture.</p></div>'
+          ? '<div class="ms-empty"><strong>' + (label === 'Channels' ? 'No channels yet.' : 'No channels in ' + esc(label) + ' yet.') +
+            '</strong><p>Add one with the tile below, or paste a YouTube channel link into Capture and file it under ' +
+            esc(page.title) + '.</p></div>'
           : '<div class="ms-empty"><strong>No games yet.</strong><p>A game gets a page of its own, with videos, guides and a journal.</p></div>';
       return note + grid([], page, state, tile);
     }
@@ -1111,8 +1126,10 @@
   // `open` action); the chip where a badge would sit jumps to that
   // creator's videos on this page. Heart, queue and info are every
   // card's own.
-  function chanCard(d, i, crewN) {
-    var n = crewN[crewKey(d.creator || d.title)] || 0;
+  function chanCard(d, i, crew) {
+    var n = crew.n[crewKey(d.creator || d.title)] || 0;
+    var noun = crew.noun || ['video', 'videos'];
+    var count = n + ' ' + noun[n === 1 ? 0 : 1];
     var ids = ' data-shelf="' + attr(d.shelf) + '" data-id="' + attr(d.id) + '"';
     var face = d.cover
       ? '<img class="ms-card__wash" src="' + attr(d.cover) + '" alt="" loading="lazy" decoding="async">' +
@@ -1134,8 +1151,8 @@
         '</span>' +
       '</button>' +
       (n ? '<button type="button" class="ms-card__crew" data-act="creator" data-creator="' + attr(d.creator || d.title) + '"' +
-        ' aria-label="' + attr('Show ' + d.title + '’s ' + n + (n === 1 ? ' video' : ' videos') + ' on this page') + '">' +
-        use('ti-pad', 13) + '<span>' + n + (n === 1 ? ' video' : ' videos') + '</span></button>' : '') +
+        ' aria-label="' + attr('Show ' + d.title + '’s ' + count + ' on this page') + '">' +
+        use(crew.icon || 'ti-pad', 13) + '<span>' + count + '</span></button>' : '') +
       '<span class="ms-card__acts">' +
         '<button type="button" class="ms-act' + (d.fav ? ' is-on' : '') + '" data-act="star"' + ids +
           ' aria-pressed="' + d.fav + '" aria-label="' + (d.fav ? 'Remove from favourites' : 'Add to favourites') + '">' +
@@ -1589,7 +1606,7 @@
     byProminence: byProminence, sortItems: sortItems,
     sig: sig, use: use, orn: orn, eyebrow: eyebrow, arrow: arrow, card: card,
     groupHead: groupHead, cardGroup: cardGroup, addGameTile: addGameTile, addChannelTile: addChannelTile,
-    crewId: crewId, handleOf: handleOf, gamingSlot: gamingSlot,
+    crewId: crewId, handleOf: handleOf, slotOf: slotOf, gamingSlot: slotOf, SLOTTED: SLOTTED, chanLabel: chanLabel,
     ytId: ytId, bigArt: bigArt, artImg: artImg, shownUrl: shownUrl, yearOf: yearOf,
     classifyKind: classifyKind, fmtOf: fmtOf, shortCat: shortCat, catLook: catLook, groupIcon: groupIcon,
     prettyDate: prettyDate, pageHero: pageHero, neonHero: neonHero,

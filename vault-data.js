@@ -9502,6 +9502,43 @@
         var i = arr.findIndex(function (x) { return x.category === 'EDM / Electronic'; });
         return i < 0 ? 0 : i;
       });
+    } },
+    // Podcasts → For Strange Topics (Damian, 2026-12-03): the channel of
+    // each strange-topics podcast he keeps, in his order. The names are
+    // the channels' own, which are also his playlists' creators, so a
+    // channel card and that creator's playlists find each other.
+    { id: 'podcasts-strange-channels-2026-12-03', run: function () {
+      [
+        ['chp_area52investigations', 'Area52', 'https://www.youtube.com/@Area52Investigations',
+         'https://yt3.googleusercontent.com/bIActT2ClGcDS3tsK-5NicnhJggftNZsDjKue-Gza31bl5FVo72_rjlMEpDZbciDqOBxl-snGw=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_blurrycreatures', 'Blurry Creatures Podcast', 'https://www.youtube.com/@blurrycreatures',
+         'https://yt3.googleusercontent.com/2GMGxw1Q1mcrx5SEgxLBL5J53q4byWNqiCagzT93ZJLHmv98Z_nY7aNcc3IDpF8RQAHMuGtRKQ=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_ninjasarebutterfliesshow', 'Ninjas Are Butterflies', 'https://www.youtube.com/@ninjasarebutterfliesshow',
+         'https://yt3.googleusercontent.com/cwvuCjyelwCUNHzarMCQcHNlya0_YtlFyF1_fYXVCR5g0PFyjlZ8ftSEvAze8U-jd8IFZjHsEw=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_alientheoriststheorizing', 'Alien Theorists Theorizing', 'https://www.youtube.com/@AlienTheoristsTheorizing',
+         'https://yt3.googleusercontent.com/U1u-gV3LtzwYI-lJtxjF4WGBRkcUDho1d-z4xaZMsjzZWQOcg87fadCCBBbNZ4h8_GBHILr8OA=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_thewhyfiles', 'The Why Files', 'https://www.youtube.com/@TheWhyFiles',
+         'https://yt3.googleusercontent.com/DUUYgkoiYIqiSeCBct3K_RtDbq_veVmcja2Ve0mOF12ozGtEgqF5sP0ITq5UMcbaW-9W4MLcDg=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_morgueofficial', 'MorgueOfficial', 'https://www.youtube.com/@morgueofficial',
+         'https://yt3.googleusercontent.com/ytc/AIdro_kWy0jaX18LaXwzIH_CANiIyx3c176s-4OlF9CFPEDsOkw=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_thirdeyedrops', 'THIRD EYE DROPS with Michael Phillip', 'https://www.youtube.com/@THIRDEYEDROPS',
+         'https://yt3.googleusercontent.com/QRewkqfjPiMf_n9KAv6tgEBy2R1hKkFgSmPlqRca3qYhne76Rm4__CtithRn8IHuMeAaN6N5=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_metaphysicalshow', 'Metaphysical', 'https://www.youtube.com/@metaphysicalshow',
+         'https://yt3.googleusercontent.com/pGMGNubGthRZkQehyGDkxBmHbDD6ozTza3LFxYI6W49BwHM2BGJaqM7PwCI3p-kbqFDuVMIJkMc=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_jessemichels', 'Jesse Michels', 'https://www.youtube.com/@JesseMichels',
+         'https://yt3.googleusercontent.com/6zUXelF5bf4NhjYp2lI3fxAsAI9sQmD9yoszqkELp-thWlxH5wvTLN72-bprSBg4AwE431lTG2c=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_theinbetweentales', 'The InBetween', 'https://www.youtube.com/@TheInBetweenTales',
+         'https://yt3.googleusercontent.com/pIfWkmCJYhT39sOWzv2HgtC7PhIFrhddk_wzgj3YphDCx_BetsFaJJxkWQ9EET72d5C5a4QU=s240-c-k-c0x00ffffff-no-rj'],
+        ['chp_milehigher', 'Mile Higher', 'https://www.youtube.com/@MileHigher',
+         'https://yt3.googleusercontent.com/vw-IZyzjyGW9lyVhj6nKOql0npBAdCMR6yvhxaxu_w8zQ7saM_Qz1XYLkaDLCptpXFvUYr7m=s240-c-k-c0x00ffffff-no-rj']
+      ].forEach(function (c) {
+        var url = c[2].toLowerCase();
+        if (findAnywhere(function (x) { return x.id === c[0] || String(x.url || '').toLowerCase() === url; })) return;
+        var arr = list('podcasts').slice();
+        arr.push(opRecord({ id: c[0], title: c[1], creator: c[1], url: c[2], cover: c[3], category: 'Podcasts' }));
+        arr.forEach(function (x, n) { x.order = n; });
+        replaceAll('podcasts', arr);
+      });
     } }
   ];
 

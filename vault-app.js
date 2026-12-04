@@ -459,14 +459,15 @@
   // WHAT "ADD" MEANS DEPENDS ON WHERE YOU ARE STANDING.
   // A game is not a link, so on a game page, or on Gaming's Games
   // button, the + , the n key and the tile open the game form rather
-  // than the nine-field composer. On Gaming's Channels button they
-  // open the channel form; on its Videos button, the composer, with
-  // Gaming already chosen. Standing INSIDE an article, the thing you
+  // than the nine-field composer. On a channel button — Gaming's
+  // Channels, Podcasts' For Strange Topics — they open the channel
+  // form; on the first button, the composer, with the page's category
+  // already chosen. Standing INSIDE an article, the thing you
   // want another of is an article. Everywhere else nothing has changed.
   function addHere() {
     if (state.route === 'article') return A().ACTS['new-article']();
     if (state.route === 'game') return G().ACTS['add-game']();
-    if (state.route === 'group' && state.page === 'gaming') {
+    if (state.route === 'group' && H().SLOTTED[state.page]) {
       if (state.sub === 'f:game') return G().ACTS['add-game']();
       if (state.sub === 'f:channel') return ACTS['add-channel']();
     }
@@ -492,13 +493,13 @@
   }
 
   // With no picture given, the newest thumbnail that creator already
-  // has in Gaming. A browser cannot read a channel page (YouTube
-  // sends no CORS headers), so the real avatar is not on offer.
-  function coverFor(name) {
+  // has in this category. A browser cannot read a channel page
+  // (YouTube sends no CORS headers), so the real avatar is not on offer.
+  function coverFor(name, cat) {
     var k = name.toLowerCase(), best = null;
     H().allCards().forEach(function (d) {
-      if (d.cat !== 'Gaming' || !d.cover || d.creator.trim().toLowerCase() !== k) return;
-      if (H().gamingSlot(d) !== 'video') return;
+      if (d.cat !== cat || !d.cover || d.creator.trim().toLowerCase() !== k) return;
+      if (H().slotOf(d) !== 'video') return;
       if (!best || d.made > best.made) best = d;
     });
     return best ? best.cover : '';
@@ -793,9 +794,14 @@
 
     'add-channel': function () {
       var named = false;
+      // The page it was opened on decides where it lands: Gaming →
+      // Channels, or Podcasts → For Strange Topics.
+      var key = state.route === 'group' && H().SLOTTED[state.page] ? state.page : 'gaming';
+      var cat = H().readsOf(key)[0], label = H().chanLabel(key);
       form({
         title: 'Add a channel',
-        lede: 'It lands under Gaming → Channels, and opening it takes you to the channel on YouTube.',
+        lede: 'It lands under ' + H().shelfOf(key).label + ' → ' + label +
+          ', and opening it takes you to the channel on YouTube.',
         saveLabel: 'Save channel',
         toast: 'Channel saved',
         fields: [
@@ -823,17 +829,17 @@
             return channelUrl(d.url).toLowerCase() === url.toLowerCase();
           })[0];
           if (dupe) {
-            return formError(dupe.cat === 'Gaming' ? 'Already in Channels, as ' + dupe.title + '.'
+            return formError(dupe.cat === cat ? 'Already in ' + label + ', as ' + dupe.title + '.'
               : 'Already in your library, as ' + dupe.title + ' under ' + dupe.cat + '.');
           }
           var h = H().handleOf(url);
           var title = String(v.title || '').trim() || h.replace(/^@/, '');
-          global.Vault.add(H().homeShelf('Gaming'), {
-            title: title, creator: title, url: url, category: 'Gaming',
-            cover: String(v.cover || '').trim() || coverFor(title)
+          global.Vault.add(H().homeShelf(cat), {
+            title: title, creator: title, url: url, category: cat,
+            cover: String(v.cover || '').trim() || coverFor(title, cat)
           });
           // Land where the new card is.
-          if (state.route === 'group' && state.page === 'gaming') { state.sub = 'f:channel'; state.tag = 'all'; }
+          if (state.route === 'group' && state.page === key) { state.sub = 'f:channel'; state.tag = 'all'; }
         }
       });
     },
