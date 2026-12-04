@@ -273,6 +273,7 @@
           { hash: '/', label: 'Library' },
           { hash: '/favourites', label: 'Favorites' },
           { hash: '/live', label: 'Live Streams' },
+          { hash: '/c/keep', label: 'Some I Keep Coming Back To' },
           { hash: '/c/stories', label: 'Stories' },
           { hash: '/c/podcasts', label: 'Podcasts' },
           { hash: '/c/gaming', label: 'Gaming' },

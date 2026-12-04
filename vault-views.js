@@ -58,6 +58,14 @@
   // `noun` is what a hero calls this group when it is the
   // featured thing — "FEATURED FILM" in the reference.
   var GROUPS = [
+    // 2026-12-03, Damian: the playlists he keeps coming back to, first
+    // in My Collections with a line of its own. Two ways in: the
+    // category (his four new playlists live nowhere else), or the
+    // `comeback` switch on any record's detail sheet — which is how
+    // Late Night Vibez, FAV'S and Horror Stories ~ For Later sit here
+    // AND in their own collections, the way a stream sits on Live.
+    { key: 'keep', label: 'Some I Keep Coming Back To', noun: 'Featured', sigil: 'sg-spark', band: 'keep',
+      flag: 'comeback', tint: '#ff2e88', verb: 'Play', reads: ['Some I Keep Coming Back To'] },
     { key: 'stories', label: 'Stories', noun: 'Featured tale', sigil: 'sg-eye',
       tint: '#ff2e88', verb: 'Watch', reads: ['Stories'] },
     { key: 'podcasts', label: 'Podcasts', noun: 'Featured series', sigil: 'sg-wave',
@@ -136,6 +144,7 @@
   // Games is deliberately absent: a game is not a link and never
   // arrives through either of those paths.
   var HOME_SHELF = {
+    'Some I Keep Coming Back To': 'playlists',
     'Stories': 'creepypasta',
     'Podcasts': 'podcasts',
     'ASMR & Immersive Experience': 'immersive',
@@ -227,7 +236,7 @@
   // chose rather than alphabetically. Anything not named here
   // ranks last and sorts alphabetically among its own kind.
   var CAT_ORDER = [
-    'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
+    'Some I Keep Coming Back To', 'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
     'ASMR & Immersive Experience',
     'Gaming', 'Scary Videos', 'Vlog-Like', 'Favorite Videos & Episodes',
     'Dark / Gothic / Horror / Romance', 'EDM / Electronic', 'Fantasy'
@@ -264,7 +273,7 @@
       fav: v.favorite === true, queued: v.queued === true, live: v.live === true,
       cat: catName(v.category || 'Uncategorised'), desc: v.description || '',
       opened: v.lastOpenedAt || 0, opens: v.openCount || 0, made: v.createdAt || 0,
-      hero: v.hero || '', updated: v.updatedAt || 0,
+      hero: v.hero || '', updated: v.updatedAt || 0, comeback: v.comeback === true,
       // 'auto' — and ABSENT, which is all four hundred and eight
       // records that came in with the seed — means classifyKind()
       // reads it off the shelf and the link instead.
@@ -481,7 +490,7 @@
   // reference; the record field is still `favorite`.
   var SHORT_CAT = {
     'Dark / Gothic / Horror / Romance': 'Dark & Gothic', 'EDM / Electronic': 'EDM',
-    'Favorite Videos & Episodes': 'Favorite',
+    'Favorite Videos & Episodes': 'Favorite', 'Some I Keep Coming Back To': 'Keep Coming Back',
     'ASMR & Immersive Experience': 'ASMR', 'Relaxing ASMR': 'ASMR', 'Lo-Fi & Chill': 'Lo-Fi',
     'Scary Videos': 'Scary', 'Vlog-Like': 'Vlog', 'Podcasts': 'Podcast'
   };
@@ -489,6 +498,7 @@
 
   // Each category's icon and neon tone — the badge's look.
   var CAT_LOOK = {
+    'Some I Keep Coming Back To': ['ti-repeat', 'pink'],
     'Stories': ['ti-book', 'rose'], 'Podcasts': ['ti-mic', 'pink'],
     'Lo-Fi & Chill': ['ti-vinyl', 'pink'], 'Sound Therapy': ['ti-rings', 'cyan'],
     'Relaxing ASMR': ['ti-whisper', 'cyan'], 'ASMR & Immersive Experience': ['ti-whisper', 'cyan'],
@@ -500,7 +510,7 @@
 
   // A collection's mark in the sidebar and on the hero.
   var GROUP_ICON = {
-    stories: 'ti-book', podcasts: 'ti-mic', relax: 'sg-lotus', asmr: 'ti-whisper',
+    keep: 'ti-repeat', stories: 'ti-book', podcasts: 'ti-mic', relax: 'sg-lotus', asmr: 'ti-whisper',
     dark: 'ti-moon', edm: 'ti-bolt', fantasy: 'ti-castle', gaming: 'ti-pad', scary: 'ti-eye', vlogs: 'ti-camera',
     episodes: 'ti-heart', unfiled: 'ti-stack'
   };
@@ -510,7 +520,7 @@
   var PAGE_SKIP = {
     gaming: { gaming: 1 }, podcasts: { podcast: 1 }, vlogs: { vlog: 1 },
     scary: { horror: 1 }, stories: {}, episodes: {},
-    dark: { gothic: 1 }, edm: { edm: 1 }, fantasy: { fantasy: 1 }
+    dark: { gothic: 1 }, edm: { edm: 1 }, fantasy: { fantasy: 1 }, keep: {}
   };
 
   // WHAT SHAPE OF THING the link is — the card's top-right corner,
@@ -550,7 +560,7 @@
 
   // Is this card on a page made of ONE category?
   var singleCatPage = function (page) {
-    return !!page && page.kind === 'group' && page.group.reads.length === 1;
+    return !!page && page.kind === 'group' && page.group.reads.length === 1 && !page.group.flag;
   };
 
   function badgeOf(d, page) {
@@ -822,6 +832,7 @@
   var FAV_CAT = 'Favorite Videos & Episodes';
 
   var LINES = {
+    keep: 'The playlists you keep coming back to.',
     relax: 'Lo-fi, sound baths and soft triggers — for winding down, focusing, or falling asleep.',
     stories: 'Creepypasta, true crime, compilations and the roleplays you keep coming back to.',
     podcasts: 'Conversations about the craft, the business and everything in between.',
@@ -851,8 +862,13 @@
   function inPage(d, page) {
     if (page.kind === 'fav') return d.fav || d.cat === FAV_CAT;
     if (page.kind === 'live') return d.live;
-    if (page.kind === 'group') return page.group.reads.indexOf(d.cat) >= 0;
+    if (page.kind === 'group') return inGroup(d, page.group);
     return true;
+  }
+  // A record is in a group by its category, or — for a group with a
+  // `flag` — by carrying that switch, whatever its category.
+  function inGroup(d, g) {
+    return g.reads.indexOf(d.cat) >= 0 || !!(g.flag && d[g.flag]);
   }
 
   // The page's records, searched and sorted — before any pill or tab.
@@ -903,7 +919,7 @@
     if (page && page.key === 'gaming') return gamingSlot(d) === GAMING_SLOT[sub || 'all'];
     if (!sub || sub === 'all') return true;
     var k = sub.slice(2);
-    if (sub.indexOf('g:') === 0) return d.tab === k;
+    if (sub.indexOf('g:') === 0) { var g = shelfOf(k); return d.tab === k || !!(g.key === k && g.flag && d[g.flag]); }
     if (sub.indexOf('c:') === 0) return d.cat === k;
     if (sub.indexOf('f:') === 0) return fmtOf(d) === k;
     return true;
@@ -925,7 +941,7 @@
     var count = function (fn) { return items.filter(fn).length; };
     if (page.kind !== 'group') {
       LIVE().forEach(function (g) {
-        var n = count(function (d) { return d.tab === g.key; });
+        var n = count(function (d) { return d.tab === g.key || !!(g.flag && d[g.flag]); });
         if (n) tabs.push({ key: 'g:' + g.key, label: g.label, n: n });
       });
     } else if (page.group.reads.length > 1) {
@@ -1199,6 +1215,13 @@
       return page.group.reads.filter(function (c) { return n[c]; })
         .sort(function (a, b) { return n[b] - n[a]; }).slice(0, 3);
     }
+    // A switch-built page draws from many collections: name the ones
+    // its entries come from, not its own category again.
+    if (page.kind === 'group' && page.group.flag) {
+      var from = {};
+      base.forEach(function (d) { if (page.group.reads.indexOf(d.cat) < 0) from[d.cat] = (from[d.cat] || 0) + 1; });
+      return Object.keys(from).sort(function (a, b) { return from[b] - from[a] || catRank(a) - catRank(b); }).slice(0, 3);
+    }
     if (page.kind !== 'group') {
       var g = {};
       base.forEach(function (d) { g[d.tab] = (g[d.tab] || 0) + 1; });
@@ -1220,7 +1243,7 @@
   // its own band, so Relaxation, Gaming and Stories never look alike.
   // Values are object-position Y, read off the picture's bright spots.
   var HERO_BAND = {
-    all: 52, relax: 66, stories: 27, podcasts: 40, asmr: 75, dark: 12, edm: 58, fantasy: 79,
+    all: 52, keep: 6, relax: 66, stories: 27, podcasts: 40, asmr: 75, dark: 12, edm: 58, fantasy: 79,
     gaming: 47, scary: 20, vlogs: 84, episodes: 34, unfiled: 90, fav: 62, live: 71
   };
   function neonHero(o) {
@@ -1319,8 +1342,10 @@
   function sideNav(state) {
     var all = allCards();
     var n = {}, fav = 0, live = 0, q = 0;
+    var flagged = LIVE().filter(function (g) { return g.flag; });
     all.forEach(function (d) {
       n[d.tab] = (n[d.tab] || 0) + 1;
+      flagged.forEach(function (g) { if (d.tab !== g.key && d[g.flag]) n[g.key] = (n[g.key] || 0) + 1; });
       if (d.fav || d.cat === FAV_CAT) fav++;
       if (d.live) live++;
       if (d.queued) q++;
@@ -1339,9 +1364,10 @@
       '<section class="ms-side__sec" aria-labelledby="msSideCol">' +
         '<h2 class="ms-side__h" id="msSideCol">' + use('ti-stack', 17) + 'My Collections</h2>' +
         '<ul>' + LIVE().filter(function (g) { return n[g.key]; }).map(function (g, i, shown) {
-          // A line above the mood block — Relaxation and the music —
-          // only when something sits above it to be set apart from.
-          var rule = g.band && i > 0 && !shown[i - 1].band
+          // A line wherever the band changes: under the playlists he
+          // keeps coming back to, and above the mood block (Relaxation
+          // and the music). Only between rows actually shown.
+          var rule = i > 0 && (g.band || '') !== (shown[i - 1].band || '')
             ? '<li class="ms-side__rule" role="separator"></li>' : '';
           return rule + row('#/c/' + g.key, groupIcon(g.key), g.label, n[g.key],
             state.route === 'group' && state.page === g.key);

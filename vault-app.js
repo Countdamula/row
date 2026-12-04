@@ -412,6 +412,9 @@
         '<button type="button" class="asc-btn" data-act="live" data-shelf="' + attr(shelf) +
           '" data-id="' + attr(id) + '" aria-pressed="' + d.live + '">' +
           (d.live ? '● Live stream' : '○ Live stream') + '</button>' +
+        '<button type="button" class="asc-btn" data-act="comeback" data-shelf="' + attr(shelf) +
+          '" data-id="' + attr(id) + '" aria-pressed="' + d.comeback + '">' +
+          (d.comeback ? '● Keep coming back' : '○ Keep coming back') + '</button>' +
         '<button type="button" class="asc-btn" data-act="feature" data-shelf="' + attr(shelf) +
           '" data-id="' + attr(id) + '">' + (isFeat ? '◆ Featured' : '◇ Feature this') + '</button>' +
         '<button type="button" class="asc-btn" data-act="edit" data-shelf="' + attr(shelf) +
@@ -609,6 +612,25 @@
       });
       U().toast(on ? 'Marked as a live stream' : 'No longer marked as a live stream');
       // The card's corner, its Live pill and the Live page all change.
+      if (LISTY[state.route]) keepPlace(k.id, paintLists);
+      else $('msSideNav').innerHTML = H().sideNav(state);
+    },
+
+    // The same switch for "Some I Keep Coming Back To": the record
+    // keeps its own collection and appears on that page as well.
+    comeback: function (el) {
+      var k = ref(el);
+      if (!k) return;
+      var r = H().recordOf(k.shelf, k.id);
+      if (!r) return U().toast('That item is no longer on the shelf');
+      var on = r.comeback !== true;
+      global.Vault.update(k.shelf, k.id, { comeback: on });
+      document.querySelectorAll('[data-act="comeback"][data-shelf="' + cssq(k.shelf) +
+        '"][data-id="' + cssq(k.id) + '"]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(on));
+        b.textContent = on ? '● Keep coming back' : '○ Keep coming back';
+      });
+      U().toast(on ? 'Added to Some I Keep Coming Back To' : 'Taken off Some I Keep Coming Back To');
       if (LISTY[state.route]) keepPlace(k.id, paintLists);
       else $('msSideNav').innerHTML = H().sideNav(state);
     },
