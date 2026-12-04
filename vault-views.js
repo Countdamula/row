@@ -59,27 +59,27 @@
   // featured thing — "FEATURED FILM" in the reference.
   var GROUPS = [
     { key: 'stories', label: 'Stories', noun: 'Featured tale', sigil: 'sg-eye',
-      tint: '#a9764c', verb: 'Watch', reads: ['Stories'] },
+      tint: '#ff2e88', verb: 'Watch', reads: ['Stories'] },
     { key: 'podcasts', label: 'Podcasts', noun: 'Featured series', sigil: 'sg-wave',
-      tint: '#c3c6c6', verb: 'Listen', reads: ['Podcasts'] },
+      tint: '#8fb2ff', verb: 'Listen', reads: ['Podcasts'] },
     // 2026-12-03: chosen Chill, Binaural and ASMR entries, as three
     // categories of their own — see vault-data.js §RELAXATION.
     { key: 'relax', label: 'Relaxation', noun: 'Featured', sigil: 'sg-lotus',
-      tint: '#5eead4', verb: 'Play', reads: ['Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR'] },
+      tint: '#2ee6ff', verb: 'Play', reads: ['Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR'] },
     { key: 'asmr', label: 'ASMR & Immersive', noun: 'Featured', sigil: 'sg-flame',
-      tint: '#b8796a', verb: 'Listen', reads: ['ASMR & Immersive Experience'] },
+      tint: '#ff5fa8', verb: 'Listen', reads: ['ASMR & Immersive Experience'] },
     { key: 'music', label: 'Music', noun: 'Featured record', sigil: 'sg-moon',
-      tint: '#c99a63', verb: 'Play',
+      tint: '#ff2e88', verb: 'Play',
       reads: ['Chill', 'Binaural Beats', 'Dark / Gothic / Horror / Romance',
               'EDM / Electronic', 'Fantasy'] },
     { key: 'gaming', label: 'Gaming', noun: 'Current obsession', sigil: 'sg-pad',
-      tint: '#8fa39b', verb: 'Play', reads: ['Gaming'] },
+      tint: '#2ee6ff', verb: 'Play', reads: ['Gaming'] },
     { key: 'scary', label: 'Scary Videos', noun: 'Featured', sigil: 'sg-orn',
-      tint: '#b0705f', verb: 'Watch', reads: ['Scary Videos'] },
+      tint: '#ff3d6e', verb: 'Watch', reads: ['Scary Videos'] },
     { key: 'vlogs', label: 'Vlog-Like', noun: 'Featured', sigil: 'sg-play',
-      tint: '#e0a765', verb: 'Watch', reads: ['Vlog-Like'] },
+      tint: '#ff5fa8', verb: 'Watch', reads: ['Vlog-Like'] },
     { key: 'episodes', label: 'Favorite Videos & Episodes', noun: 'Featured',
-      sigil: 'sg-spark', tint: '#d6d2cb', verb: 'Watch',
+      sigil: 'sg-spark', tint: '#ff2e88', verb: 'Watch',
       reads: ['Favorite Videos & Episodes'] }
   ];
 
@@ -110,7 +110,7 @@
   // The tab strip: the eight declared groups, plus Unfiled only
   // when there is something in it.
   var UNFILED = { key: 'unfiled', label: 'Unfiled', noun: 'Featured', sigil: 'sg-all',
-    tint: '#a8a29b', verb: 'Open', reads: [], stray: true };
+    tint: '#b4a9c0', verb: 'Open', reads: [], stray: true };
 
   var LIVE = function () {
     var stray = strayCats();
@@ -480,15 +480,15 @@
 
   // Each category's icon and neon tone — the badge's look.
   var CAT_LOOK = {
-    'Stories': ['ti-book', 'magenta'], 'Podcasts': ['ti-mic', 'violet'],
-    'Lo-Fi & Chill': ['ti-vinyl', 'violet'], 'Sound Therapy': ['ti-rings', 'teal'],
-    'Relaxing ASMR': ['ti-whisper', 'teal'], 'ASMR & Immersive Experience': ['ti-whisper', 'teal'],
-    'Chill': ['ti-moon', 'indigo'], 'Binaural Beats': ['ti-rings', 'teal'],
-    'Dark / Gothic / Horror / Romance': ['ti-eye', 'magenta'], 'EDM / Electronic': ['ti-bolt', 'violet'],
-    'Fantasy': ['ti-castle', 'teal'], 'Gaming': ['ti-pad', 'teal'], 'Scary Videos': ['ti-eye', 'magenta'],
-    'Vlog-Like': ['ti-camera', 'teal'], 'Favorite Videos & Episodes': ['ti-heart', 'magenta']
+    'Stories': ['ti-book', 'rose'], 'Podcasts': ['ti-mic', 'pink'],
+    'Lo-Fi & Chill': ['ti-vinyl', 'pink'], 'Sound Therapy': ['ti-rings', 'cyan'],
+    'Relaxing ASMR': ['ti-whisper', 'cyan'], 'ASMR & Immersive Experience': ['ti-whisper', 'cyan'],
+    'Chill': ['ti-moon', 'blue'], 'Binaural Beats': ['ti-rings', 'cyan'],
+    'Dark / Gothic / Horror / Romance': ['ti-eye', 'rose'], 'EDM / Electronic': ['ti-bolt', 'pink'],
+    'Fantasy': ['ti-castle', 'cyan'], 'Gaming': ['ti-pad', 'cyan'], 'Scary Videos': ['ti-eye', 'rose'],
+    'Vlog-Like': ['ti-camera', 'cyan'], 'Favorite Videos & Episodes': ['ti-heart', 'rose']
   };
-  var catLook = function (c) { return CAT_LOOK[c] || ['ti-stack', 'indigo']; };
+  var catLook = function (c) { return CAT_LOOK[c] || ['ti-stack', 'blue']; };
 
   // A collection's mark in the sidebar and on the hero.
   var GROUP_ICON = {
@@ -551,8 +551,9 @@
     }
     var t = global.HDTags.topTag(d, PAGE_SKIP[page.key]);
     if (t) return { label: t.label, icon: 'ti-' + t.icon, tone: t.tone };
-    var f = fmtOf(d);
-    return { label: FMT[f][0], icon: catLook(d.cat)[0], tone: catLook(d.cat)[1] };
+    // Nothing more specific to say: the category, never the format —
+    // the format is already in the corner opposite.
+    return { label: shortCat(d.cat), icon: catLook(d.cat)[0], tone: catLook(d.cat)[1] };
   }
 
   // "Creator • what it is about", skipping whatever the badge said.
@@ -867,8 +868,8 @@
     if (state.tag !== 'all' && !tags.some(function (t) { return t.key === state.tag; })) {
       var k = state.tag, by = global.HDTags.BY_KEY[k];
       tags.push(k.indexOf('by:') === 0
-        ? { key: k, label: k.slice(3), icon: 'person', tone: 'indigo', n: 0 }
-        : Object.assign({ n: 0 }, by || { key: k, label: k, icon: 'spark', tone: 'violet' }));
+        ? { key: k, label: k.slice(3), icon: 'person', tone: 'blue', n: 0 }
+        : Object.assign({ n: 0 }, by || { key: k, label: k, icon: 'spark', tone: 'pink' }));
     }
     return tags;
   }
@@ -881,7 +882,7 @@
         (n !== undefined ? ' title="' + n + (n === 1 ? ' entry' : ' entries') + '"' : '') + '>' +
         use(icon, 17) + '<span>' + esc(label) + '</span></button>';
     };
-    return pill('all', 'All', 'ti-grid', 'violet') +
+    return pill('all', 'All', 'ti-grid', 'pink') +
       tags.map(function (t) { return pill(t.key, t.label, 'ti-' + t.icon, t.tone, t.n); }).join('');
   }
 
@@ -1030,15 +1031,32 @@
       return Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).slice(0, 3)
         .map(function (k) { return shelfOf(k).label; });
     }
-    return global.HDTags.pageTags(base, 3).map(function (t) { return t.label; });
+    var skip = PAGE_SKIP[page.key] || {};
+    return global.HDTags.pageTags(base, 8).filter(function (t) { return !skip[t.key]; })
+      .slice(0, 3).map(function (t) { return t.label; });
   }
 
   // ONE hero for every page, the About page included (pageHero
   // below). The art is drawn — vault-neon-art.js — and toned by page.
+  //
+  // 2026-12-03, second pass: the art is Damian's fractal
+  // (images_by_admin/vault/bg-fractal.webp), the same picture the
+  // whole page sits on. It is a portrait image in a landscape frame,
+  // so a banner shows ONE horizontal band of it — and each page names
+  // its own band, so Relaxation, Gaming and Stories never look alike.
+  // Values are object-position Y, read off the picture's bright spots.
+  var HERO_BAND = {
+    all: 52, relax: 66, stories: 27, podcasts: 40, asmr: 75, music: 58,
+    gaming: 47, scary: 20, vlogs: 84, episodes: 34, unfiled: 90, fav: 62, live: 71
+  };
   function neonHero(o) {
     var line = (o.sub || []).map(esc).join('<i aria-hidden="true">•</i>');
+    var band = HERO_BAND[o.key] !== undefined ? HERO_BAND[o.key] : 52;
     return '<header class="ms-hero" data-parallax data-page="' + attr(o.key) + '">' +
-      '<div class="ms-hero__art">' + global.HDArt.hero(o.key) + '</div>' +
+      '<div class="ms-hero__art" aria-hidden="true">' +
+        '<img class="ms-hero__img" src="images_by_admin/vault/bg-fractal.webp" alt="" width="992" height="1586" ' +
+          'style="object-position:50% ' + band + '%" fetchpriority="high" decoding="async">' +
+      '</div>' +
       '<div class="ms-hero__in">' +
         (o.back ? '<a class="ms-hero__back" href="' + attr(o.back.href) + '">' + esc(o.back.label) + '</a>' : '') +
         '<h1 class="ms-hero__t">' + esc(o.title) + '</h1>' +

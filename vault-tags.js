@@ -14,7 +14,7 @@
 //   [key, label, icon, tone, pattern]
 //
 // `icon` names a symbol in vault.html's sprite (ti-*); `tone` is one
-// of the four neon tones — violet, magenta, teal, indigo — so a row
+// of the four neon tones — pink, rose, cyan, blue — so a row
 // of pills stays inside the palette whatever it holds. Order is the
 // tie-break and the badge's preference: earlier wins.
 // =============================================================
@@ -23,49 +23,49 @@
   'use strict';
 
   var TAGS = [
-    ['sleep',    'Sleep',          'moon',     'indigo',  /\bsleep|insomnia|bed ?time|night owls?|fall asleep|dreamy|lullab/i],
-    ['focus',    'Focus',          'target',   'teal',    /focus|study|deep work|productiv|concentrat|\badhd\b|gamma|beta waves/i],
-    ['calm',     'Anxiety Relief', 'lotus',    'magenta', /anxiety|stress|cortisol|overthinking|healing|calm\b|calm your|let go/i],
-    ['lofi',     'Lo-Fi',          'vinyl',    'violet',  /lo-?fi|chillhop|beats to (relax|study|chill)/i],
-    ['rain',     'Rain',           'rain',     'teal',    /\brain(y|fall)?\b|storm|thunder/i],
-    ['ambient',  'Ambient',        'spark',    'indigo',  /ambien(t|ce)|soundscape|atmospher|lounge|chillout/i],
-    ['8d',       '8D Audio',       'phones',   'magenta', /\b8d\b|3d triggers|spatial audio/i],
-    ['binaural', 'Binaural',       'rings',    'teal',    /binaural|solfeggio|\d{2,4} ?hz\b|frequenc|brainwave|theta|delta waves|neural|sound bath|sound therapy/i],
-    ['tapping',  'Tapping',        'tap',      'teal',    /tapping|scratch|ear clean|triggers|no talking|\bmic\b(?! content)/i],
-    ['whisper',  'Whisper',        'whisper',  'violet',  /whisper|soft ?spoken|tingl|\basmr\b/i],
-    ['roleplay', 'Roleplay',       'heart',    'magenta', /roleplay|\brp\b|girlfriend|boyfriend|friends to lovers|comfort|mommy|older women|best friend|lovers/i],
-    ['anime',    'Anime',          'sakura',   'magenta', /anime|dandadan|manga|ghibli|puppycat|otaku/i],
-    ['gaming',   'Gaming',         'pad',      'teal',    /\bgam(e|es|ing|er)\b|minecraft|zelda|pok[eé]mon|playthrough|let'?s play|speedrun|elden|skyrim|pixel|nintendo|xbox|playstation|walkthrough/i],
-    ['halo',     'Halo',           'pad',      'teal',    /\bhalo\b/i],
-    ['amongus',  'Among Us',       'pad',      'magenta', /among us|impostor|imposter|venting|proximity/i],
-    ['souls',    'Elden Ring',     'castle',   'indigo',  /elden|fromsoftware|seamless co-?op|souls ?like|dark souls/i],
-    ['multi',    'Multiplayer',    'pad',      'violet',  /custom games|multiplayer|public match|lobby|co-?op|with friends|\bmatch\b/i],
-    ['prank',    'Pranks',         'spark',    'magenta', /prank|challenge|snuck|we get caught|do not try/i],
-    ['horror',   'Horror',         'eye',      'magenta', /horror|scary|creepy|haunt|paranormal|ghost|terrif|nightmare|disturbing|spooky|unsettling/i],
-    ['pasta',    'Creepypasta',    'book',     'indigo',  /creepypasta|nosleep|no sleep|reddit stor/i],
-    ['crime',    'True Crime',     'search',   'magenta', /true crime|murder|killer|unsolved|cold case|missing|disappear|crime/i],
-    ['rnb',      'R&B',            'note',     'magenta', /r&b|\brnb\b|\bsoul\b|neo-?soul/i],
-    ['hiphop',   'Hip-Hop',        'note',     'violet',  /hip ?hop|\brap\b|boom ?bap|trap\b/i],
-    ['edm',      'EDM',            'bolt',     'violet',  /\bedm\b|techno|trance|dubstep|synthwave|\bbass\b|\brave\b|electronic|house music|deep house|\bedc\b|\bdj\b/i],
-    ['fantasy',  'Fantasy',        'castle',   'teal',    /fantasy|tavern|medieval|celtic|elven|dungeon|\bbard|dragon|witcher/i],
-    ['gothic',   'Gothic',         'moon',     'magenta', /gothic|vampire|dark academia|victorian|witch|halloween|requiem|romance/i],
-    ['cozy',     'Cozy',           'leaf',     'violet',  /cozy|cosy|autumn|\bfall\b|pumpkin|cabin|fireplace|winter|christmas|caf[eé]/i],
-    ['night',    'Late Night',     'moon',     'indigo',  /\b(late )?night\b|midnight|\b3 ?am\b|\blate\b|nocturn|after dark/i],
-    ['meditate', 'Meditation',     'lotus',    'teal',    /meditat|mindful|guided|yoga|breath/i],
-    ['vlog',     'Vlog',           'camera',   'teal',    /vlog|day in (my|the) life|routine|come with me|living (in|alone)|travel|vanlife|camping|road ?trip|overnight/i],
-    ['podcast',  'Podcast',        'mic',      'violet',  /podcast|episode|\bep\.? ?\d|interview|conversation/i],
-    ['learn',    'Learning',       'book',     'teal',    /learn|explain|history|science|how to|guide|tutorial|documentar|lesson/i],
-    ['business', 'Business',       'target',   'indigo',  /business|money|entrepreneur|marketing|startup|financ|\binvest(ing|ment|or)s?\b/i],
-    ['writing',  'Writing',        'pen',      'violet',  /writ(ing|er)|author|novel|story ?telling|publish/i],
-    ['photo',    'Photo & Film',   'camera',   'indigo',  /photo|camera|filmmak|videograph|cinemat|lens/i],
-    ['compil',   'Compilations',   'stack',    'indigo',  /compilation|\btop \d+|\d+ (scary|creepy|true|disturbing)/i],
-    ['comedy',   'Comedy',         'spark',    'magenta', /funny|comedy|meme|laugh|sketch/i]
+    ['sleep',    'Sleep',          'moon',     'blue',  /\bsleep|insomnia|bed ?time|night owls?|fall asleep|dreamy|lullab/i],
+    ['focus',    'Focus',          'target',   'cyan',    /focus|study|deep work|productiv|concentrat|\badhd\b|gamma|beta waves/i],
+    ['calm',     'Anxiety Relief', 'lotus',    'rose', /anxiety|stress|cortisol|overthinking|healing|calm\b|calm your|let go/i],
+    ['lofi',     'Lo-Fi',          'vinyl',    'pink',  /lo-?fi|chillhop|beats to (relax|study|chill)/i],
+    ['rain',     'Rain',           'rain',     'cyan',    /\brain(y|fall)?\b|storm|thunder/i],
+    ['ambient',  'Ambient',        'spark',    'blue',  /ambien(t|ce)|soundscape|atmospher|lounge|chillout/i],
+    ['8d',       '8D Audio',       'phones',   'rose', /\b8d\b|3d triggers|spatial audio/i],
+    ['binaural', 'Binaural',       'rings',    'cyan',    /binaural|solfeggio|\d{2,4} ?hz\b|frequenc|brainwave|theta|delta waves|neural|sound bath|sound therapy/i],
+    ['tapping',  'Tapping',        'tap',      'cyan',    /tapping|scratch|ear clean|triggers|no talking|\bmic\b(?! content)/i],
+    ['whisper',  'Whisper',        'whisper',  'pink',  /whisper|soft ?spoken|tingl|\basmr\b/i],
+    ['roleplay', 'Roleplay',       'heart',    'rose', /roleplay|\brp\b|girlfriend|boyfriend|friends to lovers|comfort|mommy|older women|best friend|lovers/i],
+    ['anime',    'Anime',          'sakura',   'rose', /anime|dandadan|manga|ghibli|puppycat|otaku/i],
+    ['gaming',   'Gaming',         'pad',      'cyan',    /\bgam(e|es|ing|er)\b|minecraft|zelda|pok[eé]mon|playthrough|let'?s play|speedrun|elden|skyrim|pixel|nintendo|xbox|playstation|walkthrough/i],
+    ['halo',     'Halo',           'pad',      'cyan',    /\bhalo\b/i],
+    ['amongus',  'Among Us',       'pad',      'rose', /among us|impostor|imposter|venting|proximity/i],
+    ['souls',    'Elden Ring',     'castle',   'blue',  /elden|fromsoftware|seamless co-?op|souls ?like|dark souls/i],
+    ['multi',    'Multiplayer',    'pad',      'pink',  /custom games|multiplayer|public match|lobby|co-?op|with friends|\bmatch\b/i],
+    ['prank',    'Pranks',         'spark',    'rose', /prank|challenge|snuck|we get caught|do not try/i],
+    ['horror',   'Horror',         'eye',      'rose', /horror|scary|creepy|haunt|paranormal|ghost|terrif|nightmare|disturbing|spooky|unsettling/i],
+    ['pasta',    'Creepypasta',    'book',     'blue',  /creepypasta|nosleep|no sleep|reddit stor/i],
+    ['crime',    'True Crime',     'search',   'rose', /true crime|murder|killer|unsolved|cold case|missing|disappear|crime/i],
+    ['rnb',      'R&B',            'note',     'rose', /r&b|\brnb\b|\bsoul\b|neo-?soul/i],
+    ['hiphop',   'Hip-Hop',        'note',     'pink',  /hip ?hop|\brap\b|boom ?bap|trap\b/i],
+    ['edm',      'EDM',            'bolt',     'pink',  /\bedm\b|techno|trance|dubstep|synthwave|\bbass\b|\brave\b|electronic|house music|deep house|\bedc\b|\bdj\b/i],
+    ['fantasy',  'Fantasy',        'castle',   'cyan',    /fantasy|tavern|medieval|celtic|elven|dungeon|\bbard|dragon|witcher/i],
+    ['gothic',   'Gothic',         'moon',     'rose', /gothic|vampire|dark academia|victorian|witch|halloween|requiem|romance/i],
+    ['cozy',     'Cozy',           'leaf',     'pink',  /cozy|cosy|autumn|\bfall\b|pumpkin|cabin|fireplace|winter|christmas|caf[eé]/i],
+    ['night',    'Late Night',     'moon',     'blue',  /\b(late )?night\b|midnight|\b3 ?am\b|\blate\b|nocturn|after dark/i],
+    ['meditate', 'Meditation',     'lotus',    'cyan',    /meditat|mindful|guided|yoga|breath/i],
+    ['vlog',     'Vlog',           'camera',   'cyan',    /vlog|day in (my|the) life|routine|come with me|living (in|alone)|travel|vanlife|camping|road ?trip|overnight/i],
+    ['podcast',  'Podcast',        'mic',      'pink',  /podcast|episode|\bep\.? ?\d|interview|conversation/i],
+    ['learn',    'Learning',       'book',     'cyan',    /learn|explain|history|science|how to|guide|tutorial|documentar|lesson/i],
+    ['business', 'Business',       'target',   'blue',  /business|money|entrepreneur|marketing|startup|financ|\binvest(ing|ment|or)s?\b/i],
+    ['writing',  'Writing',        'pen',      'pink',  /writ(ing|er)|author|novel|story ?telling|publish/i],
+    ['photo',    'Photo & Film',   'camera',   'blue',  /photo|camera|filmmak|videograph|cinemat|lens/i],
+    ['compil',   'Compilations',   'stack',    'blue',  /compilation|\btop \d+|\d+ (scary|creepy|true|disturbing)/i],
+    ['comedy',   'Comedy',         'spark',    'rose', /funny|comedy|meme|laugh|sketch/i]
   ];
 
   var BY_KEY = {};
   TAGS.forEach(function (t) { BY_KEY[t[0]] = { key: t[0], label: t[1], icon: t[2], tone: t[3], re: t[4] }; });
   // A flag, not a pattern: the record says it streams.
-  BY_KEY.live = { key: 'live', label: 'Live', icon: 'dot', tone: 'magenta', re: null };
+  BY_KEY.live = { key: 'live', label: 'Live', icon: 'dot', tone: 'rose', re: null };
 
   // Memoised per record VERSION, so four hundred cards re-tag only
   // what changed since the last paint.
@@ -105,7 +105,7 @@
       .filter(function (c) { return n[c] >= 2 && n[c] < items.length; })
       .sort(function (a, b) { return n[b] - n[a] || a.localeCompare(b); })
       .slice(0, cap || 4)
-      .map(function (c) { return { key: 'by:' + c, label: c, icon: 'person', tone: 'indigo', n: n[c], creator: c }; });
+      .map(function (c) { return { key: 'by:' + c, label: c, icon: 'person', tone: 'blue', n: n[c], creator: c }; });
   }
 
   function has(d, key) {

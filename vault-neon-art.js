@@ -1,7 +1,9 @@
 // =============================================================
 // vault-neon-art.js — the hero's artwork, drawn rather than shot.
 //
-//   window.HDArt.hero(pageKey) -> '<svg …>'
+//   window.HDArt.hero(pageKey) -> '<svg …>'   (NOT drawn on the banners
+//                                       since 2026-12-03 — they show
+//                                       Damian's fractal; kept for reuse)
 //   window.HDArt.mini(pageKey) -> a small plate for a cover-less card
 //
 // Damian's reference opens on a painted night: a nebula, a neon
@@ -23,19 +25,21 @@
 
   // Every tone stays inside the reference's palette — violet,
   // magenta, teal, indigo — and only the lead changes per page.
+  // 2026-12-03, second pass: pink and cyan on black, after
+  // Downloads/dafcabf2….png. Only the lead changes per page.
   var TONES = {
-    all:      ['#8b5cf6', '#d946ef', '#22d3ee'],
-    relax:    ['#2dd4bf', '#8b5cf6', '#a78bfa'],
-    stories:  ['#d946ef', '#7c3aed', '#f472b6'],
-    podcasts: ['#818cf8', '#c084fc', '#22d3ee'],
-    asmr:     ['#a78bfa', '#2dd4bf', '#e879f9'],
-    music:    ['#a855f7', '#ec4899', '#6366f1'],
-    gaming:   ['#22d3ee', '#8b5cf6', '#6366f1'],
-    scary:    ['#7c3aed', '#db2777', '#4f46e5'],
-    vlogs:    ['#f472b6', '#8b5cf6', '#22d3ee'],
-    episodes: ['#e879f9', '#a78bfa', '#38bdf8'],
-    fav:      ['#e879f9', '#8b5cf6', '#f0abfc'],
-    live:     ['#ec4899', '#8b5cf6', '#22d3ee']
+    all:      ['#ff2e88', '#2ee6ff', '#8fb2ff'],
+    relax:    ['#2ee6ff', '#ff2e88', '#8fb2ff'],
+    stories:  ['#ff2e88', '#ff3d6e', '#2ee6ff'],
+    podcasts: ['#8fb2ff', '#ff2e88', '#2ee6ff'],
+    asmr:     ['#2ee6ff', '#ff5fa8', '#8fb2ff'],
+    music:    ['#ff2e88', '#8fb2ff', '#2ee6ff'],
+    gaming:   ['#2ee6ff', '#ff2e88', '#8fb2ff'],
+    scary:    ['#ff3d6e', '#ff2e88', '#2ee6ff'],
+    vlogs:    ['#ff5fa8', '#2ee6ff', '#8fb2ff'],
+    episodes: ['#ff2e88', '#2ee6ff', '#ff5fa8'],
+    fav:      ['#ff2e88', '#ff5fa8', '#2ee6ff'],
+    live:     ['#ff3d6e', '#ff2e88', '#2ee6ff']
   };
   var tone = function (k) { return TONES[k] || TONES.all; };
 

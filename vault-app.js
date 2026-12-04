@@ -380,7 +380,8 @@
       '<button type="button" class="asc-back" data-act="sheet-close">' +
         '<span aria-hidden="true">←</span> Back</button>' +
       '<h2 class="hd-plate">' + esc(d.title) + '</h2>' +
-      '<p class="asc-label">' + esc(t.label) + ' · ' + esc(d.cat) + '</p>' +
+      // "Gaming · Gaming" says one thing twice.
+      '<p class="asc-label">' + esc(t.label) + (d.cat !== t.label ? ' · ' + esc(d.cat) : '') + '</p>' +
       (d.cover ? '<img class="hd-sheet__fig" src="' + attr(d.cover) + '" alt="" loading="lazy">' : '') +
       '<div class="asc-sheet__acts">' +
         (d.url ? '<button type="button" class="asc-btn asc-btn--primary" data-act="open" ' +
