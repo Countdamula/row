@@ -9516,6 +9516,47 @@
      'https://yt3.googleusercontent.com/vw-IZyzjyGW9lyVhj6nKOql0npBAdCMR6yvhxaxu_w8zQ7saM_Qz1XYLkaDLCptpXFvUYr7m=s240-c-k-c0x00ffffff-no-rj']
   ];
 
+  // For Laying Down (Damian, 2026-12-06): six channels new to the
+  // library, under their own names, with their own pictures.
+  var LAYDOWN_CHANNELS = [
+    ['ld_zoo', 'Zoo', 'https://www.youtube.com/@XxSpartanHeroxX',
+     'https://yt3.googleusercontent.com/ytc/AIdro_mlaHlh0hSWfVBNZZ5kc__BrJHD20Az-_dvnUalyTTTHXs=s240-c-k-c0x00ffffff-no-rj'],
+    ['ld_mort', 'Mort', 'https://www.youtube.com/@MortHorror',
+     'https://yt3.googleusercontent.com/ytc/AIdro_l3w8b5YtpXc7km8RdQHMmeAaWQOwUXfVFu8cg6fW4LBC8=s240-c-k-c0x00ffffff-no-rj'],
+    ['ld_teamrespawn', 'TeamRespawn', 'https://www.youtube.com/@TeamRespawn',
+     'https://yt3.googleusercontent.com/ytc/AIdro_ll__ao-g7KQcwVCyg3z9VyJ3DzAQ8dK7npzo30Qr50VU0=s240-c-k-c0x00ffffff-no-rj'],
+    ['ld_markiplier', 'Markiplier', 'https://www.youtube.com/@markiplier',
+     'https://yt3.googleusercontent.com/ytc/AIdro_nfDvwu14-iN5YZcaLIomwno1_3oFcYTmG5_kn7SMj_nec=s240-c-k-c0x00ffffff-no-rj'],
+    ['ld_vanlifegamer', 'VanlifeGamer', 'https://www.youtube.com/@TrentTheTraveler2',
+     'https://yt3.googleusercontent.com/68WTm8YgVEUXdLxfTVFf2K4FiMdLnisPkjNwdF6Hc3qX8B5mN5h42r5a4a4Cs5d-bOv8rrzE=s240-c-k-c0x00ffffff-no-rj'],
+    ['ld_theshiltshow', 'The Shilt Show', 'https://www.youtube.com/@TheShiltShow',
+     'https://yt3.googleusercontent.com/hogZFqT9mRiLMtPt_zwj7v8C9QC3DGSneeJjiaTDa0kMN7nt-Oh8hLNMEC34M7ya_D1gCd-qjw=s240-c-k-c0x00ffffff-no-rj']
+  ];
+  // ...and what he already had that shows there too, read off the live
+  // row on the day.
+  var LAYDOWN_IDS = [
+    'ch_hollow', 'ch_tylenul',
+    'ei_ms18mm0o_v4j3fe', // A Haunting — Full Episodes (Scary Videos)
+    'ei_ms17pamv_34nvat', // The Shilt Show Mega Compilation
+    // H2O Delirious: his channel and every one of his entries
+    'ch_h2odelirious',
+    'ei_ms17msft_l0z1im', 'ei_ms17n1aj_rkvb9t', 'ei_ms1826q6_ckqewz', 'ei_ms182fmu_eqcgxl',
+    'ei_ms182vmg_d2jlab', 'ei_ms184jks_e54mlw', 'ei_ms184xpp_cblcj0', 'ei_ms185717_xzn480',
+    'ei_ms185gfn_4o6vcg', 'ei_ms187e2v_a0d3kn', 'ei_ms187tdp_drc3xa', 'ei_ms1881aa_bpe087',
+    'ei_ms188aky_kvbw5g', 'ei_ms188jgi_uxkam4', 'ei_ms188y5f_y0kz84',
+    // CaRtOoNz: the same
+    'ch_cartoonz',
+    'ei_ms17nag2_0f5w4d', 'ei_ms17nsnm_hbliv7', 'ei_ms17o4pu_rg42i7', 'ei_ms17zj23_8k3nlj',
+    'ei_ms1807c0_qv3sqy', 'ei_ms180n56_ay0lcp', 'ei_ms1812qf_eznkkd', 'ei_ms181evt_a4zqkv',
+    'ei_ms181u5p_t0h1d6', 'ei_ms1835st_6tqsrb', 'ei_ms1849wg_3xllzq', 'ei_ms185opr_z86ri8',
+    'ei_ms185yec_d9ydiz', 'ei_ms18672e_bpuysc', 'ei_ms186obm_e5j0o6', 'ei_ms186vjf_am04xx',
+    'ei_ms18747p_dozmx4', 'ei_ms1898jz_mwcevx', 'ei_ms189psb_sakg3n', 'ei_ms18a0jg_hqtbi8',
+    'ei_ms18bnaz_rtzrfx', 'ei_ms18c72c_k5rifh', 'ei_ms1y94a8_82tkii', 'ei_ms1y9gvd_wvi3ef',
+    'ei_ms1y9qeh_mlfglp', 'ei_ms1ybbrl_0azgek', 'ei_ms1yc5jq_fgu4wa', 'ei_ms1ycgla_5hs006',
+    'ei_ms1yd4hb_12h08a', 'ei_ms1yhzg3_ejgt3a', 'v_mvl4s1sp_6sj0tl', 'v_mvl4sbze_7zxgx0',
+    'v_mvl4sjt2_a4h7mu', 'v_mvl4spv2_t3fa44', 'v_mvl4suzp_bpstyx', 'v_mvl4ukup_6vzbcx'
+  ];
+
   // Each op: `drop` — record ids that must not be on any shelf;
   // `keep` — records that must be, unless Damian deleted them. A kept
   // record already filed under the same link counts as present (he may
@@ -9640,6 +9681,19 @@
           category: 'Some I Keep Coming Back To', comeback: true, createdAt: c[4], updatedAt: c[4] } };
       }),
       patch: [{ id: 'v_mvewjwwp_ycduwi', field: 'comeback', value: true }] // Late Night Vibez
+    },
+    // 2026-12-06, Damian: "For Laying Down", under Some I Keep Coming
+    // Back To — what he watches lying down. A switch group, like Keep
+    // Coming Back: his existing channels and videos stay in Gaming and
+    // Scary Videos AND show here (`laydown`, by id, so a video added to
+    // Gaming later does not join by itself), and six new channels live
+    // here alone. A patch never sets a switch he has turned off.
+    { id: 'laydown-page-2026-12-06', together: true,
+      keep: LAYDOWN_CHANNELS.map(function (c) {
+        return { shelf: 'watch', at: END, adopt: true,
+          rec: { id: c[0], title: c[1], creator: c[1], url: c[2], cover: c[3], category: 'For Laying Down' } };
+      }),
+      patch: LAYDOWN_IDS.map(function (id) { return { id: id, field: 'laydown', value: true }; })
     }
   ];
 
@@ -9654,9 +9708,11 @@
   function adopt(hit, rec) {
     var r = hit.rec, patch = {};
     var handle = (String(r.url || '').match(/\/@([^\/?#]+)/) || [])[1];
-    if (!r.cover) patch.cover = rec.cover;
-    if (handle && r.title === handle) patch.title = rec.title;
-    if (handle && (!r.creator || r.creator === handle)) patch.creator = rec.creator;
+    // Only what would actually change: a channel whose name IS its
+    // handle (TeamRespawn) would otherwise be "adopted" on every pull.
+    if (!r.cover && rec.cover) patch.cover = rec.cover;
+    if (handle && r.title === handle && r.title !== rec.title) patch.title = rec.title;
+    if (handle && (!r.creator || r.creator === handle) && r.creator !== rec.creator) patch.creator = rec.creator;
     if (!Object.keys(patch).length) return false;
     update(hit.shelf, r.id, patch);
     return true;

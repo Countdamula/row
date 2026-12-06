@@ -412,9 +412,13 @@
         '<button type="button" class="asc-btn" data-act="live" data-shelf="' + attr(shelf) +
           '" data-id="' + attr(id) + '" aria-pressed="' + d.live + '">' +
           (d.live ? '● Live stream' : '○ Live stream') + '</button>' +
-        '<button type="button" class="asc-btn" data-act="comeback" data-shelf="' + attr(shelf) +
-          '" data-id="' + attr(id) + '" aria-pressed="' + d.comeback + '">' +
-          (d.comeback ? '● Keep coming back' : '○ Keep coming back') + '</button>' +
+        // One switch per switch-built collection — Keep coming back,
+        // For laying down.
+        H().GROUPS.filter(function (g) { return g.flag; }).map(function (g) {
+          return '<button type="button" class="asc-btn" data-act="flag" data-flag="' + attr(g.flag) +
+            '" data-shelf="' + attr(shelf) + '" data-id="' + attr(id) + '" aria-pressed="' + !!d[g.flag] + '">' +
+            (d[g.flag] ? '● ' : '○ ') + esc(g.switchLabel || g.label) + '</button>';
+        }).join('') +
         '<button type="button" class="asc-btn" data-act="feature" data-shelf="' + attr(shelf) +
           '" data-id="' + attr(id) + '">' + (isFeat ? '◆ Featured' : '◇ Feature this') + '</button>' +
         '<button type="button" class="asc-btn" data-act="edit" data-shelf="' + attr(shelf) +
@@ -468,8 +472,9 @@
     if (state.route === 'article') return A().ACTS['new-article']();
     if (state.route === 'game') return G().ACTS['add-game']();
     if (state.route === 'group' && H().SLOTTED[state.page]) {
-      if (state.sub === 'f:game') return G().ACTS['add-game']();
-      if (state.sub === 'f:channel') return ACTS['add-channel']();
+      var slot = H().slotOfTab(state.page, state.sub);
+      if (slot === 'game') return G().ACTS['add-game']();
+      if (slot === 'channel') return ACTS['add-channel']();
     }
     openComposer({});
   }
@@ -617,24 +622,31 @@
       else $('msSideNav').innerHTML = H().sideNav(state);
     },
 
-    // The same switch for "Some I Keep Coming Back To": the record
-    // keeps its own collection and appears on that page as well.
-    comeback: function (el) {
+    // The same switch for each switch-built collection — "Some I Keep
+    // Coming Back To", "For Laying Down": the record keeps its own
+    // collection and appears on that page as well. An explicit false
+    // is stored, so an op's patch never switches it back on.
+    flag: function (el) {
       var k = ref(el);
       if (!k) return;
+      var g = H().GROUPS.filter(function (x) { return x.flag && x.flag === el.dataset.flag; })[0];
+      if (!g) return;
       var r = H().recordOf(k.shelf, k.id);
       if (!r) return U().toast('That item is no longer on the shelf');
-      var on = r.comeback !== true;
-      global.Vault.update(k.shelf, k.id, { comeback: on });
-      document.querySelectorAll('[data-act="comeback"][data-shelf="' + cssq(k.shelf) +
+      var on = r[g.flag] !== true, patch = {};
+      patch[g.flag] = on;
+      global.Vault.update(k.shelf, k.id, patch);
+      document.querySelectorAll('[data-act="flag"][data-flag="' + cssq(g.flag) + '"][data-shelf="' + cssq(k.shelf) +
         '"][data-id="' + cssq(k.id) + '"]').forEach(function (b) {
         b.setAttribute('aria-pressed', String(on));
-        b.textContent = on ? '● Keep coming back' : '○ Keep coming back';
+        b.textContent = (on ? '● ' : '○ ') + (g.switchLabel || g.label);
       });
-      U().toast(on ? 'Added to Some I Keep Coming Back To' : 'Taken off Some I Keep Coming Back To');
+      U().toast((on ? 'Added to ' : 'Taken off ') + g.label);
       if (LISTY[state.route]) keepPlace(k.id, paintLists);
       else $('msSideNav').innerHTML = H().sideNav(state);
     },
+    // The name the switch had before For Laying Down joined it.
+    comeback: function (el) { el.dataset.flag = 'comeback'; ACTS.flag(el); },
 
     // The pill row, the tab row and the grid / list switch. Buttons,
     // not links: narrowing a page must not send the reader back to
@@ -828,6 +840,16 @@
           var dupe = H().allCards().filter(function (d) {
             return channelUrl(d.url).toLowerCase() === url.toLowerCase();
           })[0];
+          // On a switch-built page, a channel already in the library is
+          // not a duplicate: it is the one he means. Switch it on here.
+          var grp = H().shelfOf(key);
+          if (dupe && grp.flag && !H().inGroup(dupe, grp)) {
+            var on = {}; on[grp.flag] = true;
+            global.Vault.update(dupe.shelf, dupe.id, on);
+            if (state.route === 'group' && state.page === key) { state.sub = H().tabOfSlot(key, 'channel'); state.tag = 'all'; }
+            if (formState) formState.toast = dupe.title + ' is in ' + dupe.cat + ', and now in ' + grp.label + ' too';
+            return;
+          }
           if (dupe) {
             return formError(dupe.cat === cat ? 'Already in ' + label + ', as ' + dupe.title + '.'
               : 'Already in your library, as ' + dupe.title + ' under ' + dupe.cat + '.');
@@ -839,7 +861,7 @@
             cover: String(v.cover || '').trim() || coverFor(title, cat)
           });
           // Land where the new card is.
-          if (state.route === 'group' && state.page === key) { state.sub = 'f:channel'; state.tag = 'all'; }
+          if (state.route === 'group' && state.page === key) { state.sub = H().tabOfSlot(key, 'channel'); state.tag = 'all'; }
         }
       });
     },
@@ -849,7 +871,7 @@
     // never moves the page.
     creator: function (el) {
       var name = el.dataset.creator || '';
-      state.sub = 'all'; state.tag = 'all';
+      state.sub = state.route === 'group' ? H().tabOfSlot(state.page, 'video') : 'all'; state.tag = 'all';
       paintLists();
       var sec = $(H().crewId(name));
       if (!sec && state.q) { ACTS['clear-q'](); sec = $(H().crewId(name)); }

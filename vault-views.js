@@ -65,7 +65,15 @@
     // Late Night Vibez, FAV'S and Horror Stories ~ For Later sit here
     // AND in their own collections, the way a stream sits on Live.
     { key: 'keep', label: 'Some I Keep Coming Back To', noun: 'Featured', sigil: 'sg-spark', band: 'keep',
-      flag: 'comeback', tint: '#ff2e88', verb: 'Play', reads: ['Some I Keep Coming Back To'] },
+      flag: 'comeback', tint: '#ff2e88', verb: 'Play', reads: ['Some I Keep Coming Back To'],
+      switchLabel: 'Keep coming back' },
+    // 2026-12-06, Damian: what he watches lying down, right under it and
+    // in the same block. Built the same way — its own six channels by
+    // category, and Hollow, Tylenul, H2O, CaRtOoNz and the rest by the
+    // `laydown` switch, so they stay in Gaming too. Opens on Channels.
+    { key: 'laydown', label: 'For Laying Down', noun: 'Featured', sigil: 'sg-moon', band: 'keep',
+      flag: 'laydown', tint: '#2ee6ff', verb: 'Watch', reads: ['For Laying Down'],
+      switchLabel: 'For laying down' },
     // 2026-12-04, Damian: Stories the way Relaxation is — his own three
     // playlists on top, set apart by a line (`rule`), then true stories,
     // then fiction, then the ASMR roleplays. Plain 'Stories' stays last
@@ -150,6 +158,7 @@
   // arrives through either of those paths.
   var HOME_SHELF = {
     'Some I Keep Coming Back To': 'playlists',
+    'For Laying Down': 'watch',
     'My Playlists': 'creepypasta',
     'True Stories': 'trueHorror',
     'Creepypasta & Fiction': 'creepypasta',
@@ -245,7 +254,7 @@
   // chose rather than alphabetically. Anything not named here
   // ranks last and sorts alphabetically among its own kind.
   var CAT_ORDER = [
-    'Some I Keep Coming Back To',
+    'Some I Keep Coming Back To', 'For Laying Down',
     'My Playlists', 'True Stories', 'Creepypasta & Fiction', 'ASMR & Roleplay', 'Stories', 'Podcasts', 'Lo-Fi & Chill', 'Sound Therapy', 'Relaxing ASMR',
     'ASMR & Immersive Experience',
     'Gaming', 'Scary Videos', 'Vlog-Like', 'Favorite Videos & Episodes',
@@ -283,7 +292,7 @@
       fav: v.favorite === true, queued: v.queued === true, live: v.live === true,
       cat: catName(v.category || 'Uncategorised'), desc: v.description || '',
       opened: v.lastOpenedAt || 0, opens: v.openCount || 0, made: v.createdAt || 0,
-      hero: v.hero || '', updated: v.updatedAt || 0, comeback: v.comeback === true,
+      hero: v.hero || '', updated: v.updatedAt || 0, comeback: v.comeback === true, laydown: v.laydown === true,
       // Where Damian put it in its section (vault-data.js §OPS refile).
       place: typeof v.place === 'number' ? v.place : null,
       // 'auto' — and ABSENT, which is all four hundred and eight
@@ -503,6 +512,7 @@
   var SHORT_CAT = {
     'Dark / Gothic / Horror / Romance': 'Dark & Gothic', 'EDM / Electronic': 'EDM',
     'Favorite Videos & Episodes': 'Favorite', 'Some I Keep Coming Back To': 'Keep Coming Back',
+    'For Laying Down': 'Laying Down',
     'ASMR & Immersive Experience': 'ASMR', 'Relaxing ASMR': 'ASMR', 'Lo-Fi & Chill': 'Lo-Fi',
     'Creepypasta & Fiction': 'Creepypasta', 'ASMR & Roleplay': 'ASMR',
     'Scary Videos': 'Scary', 'Vlog-Like': 'Vlog', 'Podcasts': 'Podcast'
@@ -512,6 +522,7 @@
   // Each category's icon and neon tone — the badge's look.
   var CAT_LOOK = {
     'Some I Keep Coming Back To': ['ti-repeat', 'pink'],
+    'For Laying Down': ['ti-moon', 'cyan'],
     'My Playlists': ['ti-heart', 'pink'], 'True Stories': ['ti-eye', 'rose'],
     'Creepypasta & Fiction': ['ti-book', 'pink'], 'ASMR & Roleplay': ['ti-whisper', 'cyan'],
     'Stories': ['ti-book', 'rose'], 'Podcasts': ['ti-mic', 'pink'],
@@ -525,7 +536,7 @@
 
   // A collection's mark in the sidebar and on the hero.
   var GROUP_ICON = {
-    keep: 'ti-repeat', stories: 'ti-book', podcasts: 'ti-mic', relax: 'sg-lotus', asmr: 'ti-whisper',
+    keep: 'ti-repeat', laydown: 'ti-moon', stories: 'ti-book', podcasts: 'ti-mic', relax: 'sg-lotus', asmr: 'ti-whisper',
     dark: 'ti-moon', edm: 'ti-bolt', fantasy: 'ti-castle', gaming: 'ti-pad', scary: 'ti-eye', vlogs: 'ti-camera',
     episodes: 'ti-heart', unfiled: 'ti-stack'
   };
@@ -535,7 +546,7 @@
   var PAGE_SKIP = {
     gaming: { gaming: 1 }, podcasts: { podcast: 1 }, vlogs: { vlog: 1 },
     scary: { horror: 1 }, stories: {}, episodes: {},
-    dark: { gothic: 1 }, edm: { edm: 1 }, fantasy: { fantasy: 1 }, keep: {}
+    dark: { gothic: 1 }, edm: { edm: 1 }, fantasy: { fantasy: 1 }, keep: {}, laydown: {}
   };
 
   // WHAT SHAPE OF THING the link is — the card's top-right corner,
@@ -931,7 +942,7 @@
 
   // ── the tab row ──
   function subMatch(d, sub, page) {
-    if (page && SLOTTED[page.key]) return slotOf(d) === SLOT_OF_TAB[sub || 'all'];
+    if (page && SLOTTED[page.key]) return slotOf(d) === slotOfTab(page.key, sub);
     if (!sub || sub === 'all') return true;
     var k = sub.slice(2);
     if (sub.indexOf('g:') === 0) { var g = shelfOf(k); return d.tab === k || !!(g.key === k && g.flag && d[g.flag]); }
@@ -950,7 +961,7 @@
     if (SLOTTED[page.key]) {
       var n = { video: 0, channel: 0, game: 0 };
       items.forEach(function (d) { n[slotOf(d)]++; });
-      return SLOTTED[page.key].tabs.map(function (t) { return { key: t[0], label: t[1], n: n[SLOT_OF_TAB[t[0]]] }; });
+      return SLOTTED[page.key].tabs.map(function (t) { return { key: t[0], label: t[1], n: n[t[2]] }; });
     }
     var tabs = [];
     var count = function (fn) { return items.filter(fn).length; };
@@ -1038,13 +1049,28 @@
   // shape — and opening one opens the channel. Games are the game
   // records, Gaming's alone. 'all' is the first button, so arriving on
   // the page, or any reset, lands there.
+  //
+  // Each button names the slot it shows: [sub, label, slot]. 'all' is
+  // whichever comes first — For Laying Down (2026-12-06) is mostly
+  // channels, so it opens on them and its videos are the second button.
   var SLOTTED = {
-    gaming: { tabs: [['all', 'Videos'], ['f:channel', 'Channels'], ['f:game', 'Games']],
+    gaming: { tabs: [['all', 'Videos', 'video'], ['f:channel', 'Channels', 'channel'], ['f:game', 'Games', 'game']],
       noun: ['video', 'videos'], icon: 'ti-pad' },
-    podcasts: { tabs: [['all', 'Playlists'], ['f:channel', 'For Strange Topics']],
-      noun: ['playlist', 'playlists'], icon: 'ti-mic' }
+    podcasts: { tabs: [['all', 'Playlists', 'video'], ['f:channel', 'For Strange Topics', 'channel']],
+      noun: ['playlist', 'playlists'], icon: 'ti-mic' },
+    laydown: { tabs: [['all', 'Channels', 'channel'], ['f:video', 'Videos', 'video']],
+      noun: ['video', 'videos'], icon: 'ti-moon' }
   };
-  var SLOT_OF_TAB = { 'all': 'video', 'f:channel': 'channel', 'f:game': 'game' };
+  // Which slot a button shows on a slotted page, and the reverse: which
+  // button holds a slot there ('all' when it is the first).
+  function slotOfTab(key, sub) {
+    var t = SLOTTED[key] && SLOTTED[key].tabs.filter(function (x) { return x[0] === (sub || 'all'); })[0];
+    return t ? t[2] : 'video';
+  }
+  function tabOfSlot(key, slot) {
+    var t = SLOTTED[key] && SLOTTED[key].tabs.filter(function (x) { return x[2] === slot; })[0];
+    return t ? t[0] : 'all';
+  }
   function slotOf(d) {
     var f = fmtOf(d);
     return f === 'channel' || f === 'game' ? f : 'video';
@@ -1052,7 +1078,7 @@
   // What a slotted page calls its channel button — "Channels", or
   // "For Strange Topics" on Podcasts.
   function chanLabel(key) {
-    var t = SLOTTED[key] && SLOTTED[key].tabs.filter(function (x) { return x[0] === 'f:channel'; })[0];
+    var t = SLOTTED[key] && SLOTTED[key].tabs.filter(function (x) { return x[2] === 'channel'; })[0];
     return t ? t[1] : 'Channels';
   }
 
@@ -1068,9 +1094,9 @@
   // the page's categories rather than the filtered view: a pill should
   // not make a channel forget how many videos it has.
   function pageCrew(page) {
-    var n = {}, chan = {}, reads = page.group.reads, cfg = SLOTTED[page.key];
+    var n = {}, chan = {}, cfg = SLOTTED[page.key];
     allCards().forEach(function (d) {
-      if (reads.indexOf(d.cat) < 0) return;
+      if (!inGroup(d, page.group)) return;
       var slot = slotOf(d), k = crewKey(d.creator || (slot === 'channel' ? d.title : ''));
       if (slot === 'video' && k) n[k] = (n[k] || 0) + 1;
       if (slot === 'channel' && k && !chan[k]) chan[k] = d;
@@ -1080,8 +1106,9 @@
 
   function slottedLists(page, items, state) {
     var crew = pageCrew(page);
-    if (state.sub === 'f:channel' || state.sub === 'f:game') {
-      var isChan = state.sub === 'f:channel', label = chanLabel(page.key);
+    var slot = slotOfTab(page.key, state.sub);
+    if (slot === 'channel' || slot === 'game') {
+      var isChan = slot === 'channel', label = chanLabel(page.key);
       var tile = isChan ? addChannelTile() : addGameTile();
       if (items.length) return grid(items, page, state, tile, crew);
       var note = state.q || state.tag !== 'all' ? emptyPage(page, state)
@@ -1290,7 +1317,7 @@
   // its own band, so Relaxation, Gaming and Stories never look alike.
   // Values are object-position Y, read off the picture's bright spots.
   var HERO_BAND = {
-    all: 52, keep: 6, relax: 66, stories: 27, podcasts: 40, asmr: 75, dark: 12, edm: 58, fantasy: 79,
+    all: 52, keep: 6, laydown: 92, relax: 66, stories: 27, podcasts: 40, asmr: 75, dark: 12, edm: 58, fantasy: 79,
     gaming: 47, scary: 20, vlogs: 84, episodes: 34, unfiled: 90, fav: 62, live: 71
   };
   function neonHero(o) {
@@ -1625,7 +1652,7 @@
   }
 
   global.HD = {
-    GROUPS: GROUPS, LIVE: LIVE, TAB_ALIAS: TAB_ALIAS, SHELF_NAME: SHELF_NAME,
+    GROUPS: GROUPS, LIVE: LIVE, inGroup: inGroup, TAB_ALIAS: TAB_ALIAS, SHELF_NAME: SHELF_NAME,
     CAT_ALIAS: CAT_ALIAS, catName: catName, GROUP_OF_CAT: GROUP_OF_CAT,
     HOME_SHELF: HOME_SHELF, homeShelf: homeShelf, allCats: allCats,
     groupKeyOfCat: groupKeyOfCat, catCounts: catCounts, countOfGroup: countOfGroup,
@@ -1636,7 +1663,7 @@
     byProminence: byProminence, sortItems: sortItems,
     sig: sig, use: use, orn: orn, eyebrow: eyebrow, arrow: arrow, card: card,
     groupHead: groupHead, cardGroup: cardGroup, addGameTile: addGameTile, addChannelTile: addChannelTile,
-    crewId: crewId, handleOf: handleOf, slotOf: slotOf, gamingSlot: slotOf, SLOTTED: SLOTTED, chanLabel: chanLabel,
+    crewId: crewId, handleOf: handleOf, slotOf: slotOf, gamingSlot: slotOf, SLOTTED: SLOTTED, slotOfTab: slotOfTab, tabOfSlot: tabOfSlot, chanLabel: chanLabel,
     ytId: ytId, bigArt: bigArt, artImg: artImg, shownUrl: shownUrl, yearOf: yearOf,
     classifyKind: classifyKind, fmtOf: fmtOf, shortCat: shortCat, catLook: catLook, groupIcon: groupIcon,
     prettyDate: prettyDate, pageHero: pageHero, neonHero: neonHero,
