@@ -53,7 +53,7 @@
 // so the workflow can fail the run after the commit lands.
 // =============================================================
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, statSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
 const URL_ = process.env.SUPABASE_URL || '';
@@ -184,6 +184,73 @@ function prune(today) {
 }
 
 // -----------------------------------------------------------------
+// §PHOTOS — the files a row only POINTS at (2026-12-13).
+//
+// A row stores a hosted photo as a link into the public
+// `dashboard-photos` bucket. The row copy above keeps the link; this
+// keeps the picture, so losing the bucket is not losing the photos.
+//
+// Fitness Studio only, as Damian chose. Add a row key to PHOTO_ROWS to
+// cover another app.
+//
+// One file per photo, under store/photos/<row>/, named as in the
+// bucket. Bucket names are random UUIDs and an upload never overwrites
+// (upsert: false), so a name is its content: a file already here is
+// never fetched again and never rewritten. NOTHING in photos/ is ever
+// deleted — not by prune(), which only touches dated folders, and not
+// here. A photo removed from the row stays in the backup.
+//
+// A link that answers 4xx is an anomaly: the row points at a picture
+// that no longer exists, which is exactly the loss this is for. A
+// network error or 5xx is only recorded; tomorrow's run tries again.
+// -----------------------------------------------------------------
+const PHOTO_ROWS = ['palaestra'];
+const PHOTO_BUCKET = 'dashboard-photos';
+
+function photoNames(data) {
+  // Links can sit inside JSON-in-a-string values, so search the text.
+  const text = JSON.stringify(data);
+  const re = /\/storage\/v1\/object\/public\/dashboard-photos\/([A-Za-z0-9._-]{1,200})/g;
+  const out = new Set();
+  let m;
+  while ((m = re.exec(text))) out.add(m[1]);
+  return [...out].sort();
+}
+
+async function backupPhotos(rowKey, data, manifest) {
+  const dir = join(OUT_DIR, 'photos', safe(rowKey));
+  mkdirSync(dir, { recursive: true });
+  const names = photoNames(data);
+  const res = { row: rowKey, referenced: names.length, saved: 0, new: 0, failed: [] };
+  const base = URL_.replace(/\/+$/, '') + '/storage/v1/object/public/' + PHOTO_BUCKET + '/';
+  for (const name of names) {
+    const dest = join(dir, name);
+    if (existsSync(dest) && statSync(dest).size > 0) { res.saved++; continue; }
+    let r;
+    try { r = await fetch(base + encodeURIComponent(name)); }
+    catch (e) { res.failed.push({ name, error: String(e.message || e).slice(0, 120) }); continue; }
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok) {
+      await r.arrayBuffer().catch(() => null);
+      res.failed.push({ name, status: r.status });
+      if (r.status >= 400 && r.status < 500) manifest.anomalies.push({ kind: 'photo-missing', key: rowKey, name, status: r.status });
+      continue;
+    }
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length || !/^(image|video)\//.test(type)) {
+      res.failed.push({ name, type, bytes: buf.length });
+      continue;
+    }
+    // Written under a temporary name and renamed, so a run killed halfway
+    // cannot leave a short file that the next run would trust.
+    writeFileSync(dest + '.part', buf);
+    renameSync(dest + '.part', dest);
+    res.saved++; res.new++;
+  }
+  return res;
+}
+
+// -----------------------------------------------------------------
 async function main() {
   const today = stamp(new Date());
   const rows = await fetchRows();
@@ -244,6 +311,12 @@ async function main() {
     manifest.anomalies.push({ kind: 'missing', key: k, since: prev.date });
   }
 
+  manifest.photos = [];
+  for (const row of rows) {
+    if (PHOTO_ROWS.indexOf(row.key) === -1) continue;
+    manifest.photos.push(await backupPhotos(row.key, row.data, manifest));
+  }
+
   const dropped = prune(today);
   manifest.pruned = dropped;
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
@@ -271,6 +344,10 @@ async function main() {
   for (const r of manifest.rows) {
     console.log('   ' + r.key.padEnd(16) + String(r.records).padStart(6) + ' records  ' +
       (r.bytes / 1024).toFixed(1) + ' KB');
+  }
+  for (const p of manifest.photos) {
+    console.log('   photos ' + p.row + ': ' + p.saved + '/' + p.referenced + ' kept (' + p.new + ' new)' +
+      (p.failed.length ? ', ' + p.failed.length + ' failed' : ''));
   }
   if (dropped.length) console.log('   pruned ' + dropped.length + ' old backup(s): ' + dropped.join(', '));
   if (manifest.anomalies.length) {

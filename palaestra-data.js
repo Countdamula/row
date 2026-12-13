@@ -83,8 +83,41 @@
   var DATA_PHOTO_CAP = 2000000;
   function photoUrl(v, max) {
     var s = v == null ? '' : String(v);
-    if (s.indexOf('data:image/') === 0) return s.length <= DATA_PHOTO_CAP ? s : '';
+    if (s.indexOf('data:image/') === 0) return s.length <= DATA_PHOTO_CAP && !isCutPhoto(s) ? s : '';
     return s.slice(0, max || 2000);
+  }
+  // THE OLD BUG'S FINGERPRINT. Before the fix above, every photo saved
+  // here was cut to EXACTLY 2000 characters: 25 of Damian's, 24 Aug–6 Sep
+  // 2026, all unreadable and all removed from the row on 2026-12-13. This
+  // drops that shape on any re-save, so an old copy pushed from a device
+  // that never pulled the clean row cannot bring them back. It matches
+  // only a 2000-char data URL that is NOT a whole image (base64 cut mid-
+  // group, or a JPEG / PNG without its end marker) — a real photo that
+  // happens to be 2000 characters long is kept.
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function b64Tail(p) {
+    // The last whole 4-char group, decoded: up to 3 bytes.
+    var g = p.slice(-4), pad = (g.match(/=+$/) || [''])[0].length, n = 0;
+    for (var i = 0; i < 4; i++) {
+      var c = g.charAt(i) === '=' ? 0 : B64.indexOf(g.charAt(i));
+      if (c < 0) return null;
+      n = n * 64 + c;
+    }
+    var bytes = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return bytes.slice(0, 3 - pad);
+  }
+  function isCutPhoto(s) {
+    if (s.length !== 2000) return false;
+    var comma = s.indexOf(',');
+    if (comma < 0 || s.slice(0, comma).indexOf(';base64') === -1) return false;
+    var p = s.slice(comma + 1);
+    if (p.length % 4 !== 0) return true;
+    var tail = b64Tail(p);
+    if (!tail || !tail.length) return true;
+    var last = tail[tail.length - 1], prev = tail.length > 1 ? tail[tail.length - 2] : -1;
+    if (s.indexOf('data:image/jpeg') === 0 || s.indexOf('data:image/jpg') === 0) return !(prev === 0xFF && last === 0xD9);
+    if (s.indexOf('data:image/png') === 0) return last !== 0x82;   // IEND's CRC ends AE 42 60 82
+    return false;
   }
   function num(v, dflt) {
     var n = typeof v === 'number' ? v : parseFloat(v);
@@ -117,6 +150,12 @@
     schedMigrated: 'pal:scheduleMigrated',
     // The training week itself was replaced, not edited — see §PROGRAM RESET.
     programReset: 'pal:programReset',
+    // GOJO's own done-marker. pal:programReset is left saying
+    // 'supersets-2026-08-25' ON PURPOSE: that is the value under which the
+    // code deployed before 2026-12-13 believes its reset already ran, so an
+    // old copy of the page (a cached tab, an old checkout) can never put
+    // HIGH/MID/LOW back over GOJO.
+    gojoReset: 'pal:gojoReset',
     programsAt:    'pal:programsInstalledAt',
     // How routines are FILED, and what the studio calls itself. Both
     // sit under the existing `pal:` prefix, and initCloudSync is
@@ -2085,7 +2124,8 @@
   // hand is KEPT, just taken off the schedule — GOJO owns the week now,
   // and two routines on one Monday is the problem a reset exists to stop.
   var PROGRAM_RESET_ID = 'gojo-2026-12';
-  function programResetDone() { return storeGet(KEYS.programReset) === PROGRAM_RESET_ID; }
+  var LEGACY_RESET_DONE = 'supersets-2026-08-25';
+  function programResetDone() { return storeGet(KEYS.gojoReset) === PROGRAM_RESET_ID; }
   function replacePrograms() {
     if (!gojo()) return null;
     if (global.PalBackup && global.PalBackup.snapshot) {
@@ -2100,7 +2140,8 @@
       }
     });
     var r = installPrograms();
-    storeSet(KEYS.programReset, PROGRAM_RESET_ID);
+    storeSet(KEYS.gojoReset, PROGRAM_RESET_ID);
+    storeSet(KEYS.programReset, LEGACY_RESET_DONE);
     return { removed: removed, unscheduled: unscheduled, routines: r.routines, exercises: r.exercises };
   }
   // Called once, after the cloud has spoken. Returns null when there was
@@ -2860,6 +2901,7 @@
     lastComparable: lastComparable, recentComparable: recentComparable,
     progressionHint: progressionHint, nextDumbbell: nextDumbbell, DUMBBELLS: DUMBBELLS,
     photoUrl: photoUrl,
+    isCutPhoto: isCutPhoto,
     ensureSeeded: ensureSeeded, seedAfterSyncAttempt: seedAfterSyncAttempt,
     orphanLiveSessions: orphanLiveSessions, sweepOrphanLiveSessions: sweepOrphanLiveSessions,
     orphanSweepDone: orphanSweepDone, setOrphanSweepDone: setOrphanSweepDone,
