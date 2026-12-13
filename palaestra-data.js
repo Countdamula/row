@@ -73,6 +73,19 @@
     return (prefix || 'pal') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
   function str(v, max) { return String(v == null ? '' : v).slice(0, max == null ? 400 : max); }
+  // A PHOTOGRAPH FIELD. Ported from larder-data.js, 2026-12-13. The
+  // picker saves the compressed data: URL FIRST and swaps in the hosted
+  // link when PhotoStore answers, matching the stored value against the
+  // full data URL. str(v, 2000) cut that local copy to a fragment at the
+  // save step — a broken image, and a swap that could never match, so
+  // the fragment stayed forever. A data URL is kept whole up to 2MB and
+  // DROPPED above that, never truncated; a hosted link is capped as before.
+  var DATA_PHOTO_CAP = 2000000;
+  function photoUrl(v, max) {
+    var s = v == null ? '' : String(v);
+    if (s.indexOf('data:image/') === 0) return s.length <= DATA_PHOTO_CAP ? s : '';
+    return s.slice(0, max || 2000);
+  }
   function num(v, dflt) {
     var n = typeof v === 'number' ? v : parseFloat(v);
     return isFinite(n) ? n : (dflt || 0);
@@ -110,7 +123,9 @@
     // called with syncedPrefixes: ['pal:'] rather than a key list, so
     // they ride the existing row with no sync change at all.
     groups:    'pal:groups',
-    house:     'pal:house'
+    house:     'pal:house',
+    // PROJECT GOJO's three settings — start date, Intro/Full, rounds.
+    gojo:      'pal:gojo'
   };
 
   // ============================================================
@@ -540,7 +555,7 @@
     return {
       id: d.id || uid('pmed'),
       kind: d.kind === 'video' ? 'video' : 'image',
-      url: str(d.url, 2000),
+      url: d.kind === 'video' ? str(d.url, 2000) : photoUrl(d.url),
       name: str(d.name, 160),
       sessionOnly: d.sessionOnly === true,
       addedAt: num(d.addedAt, Date.now())
@@ -604,7 +619,10 @@
       unit: UNITS.indexOf(d.unit) !== -1 ? d.unit : null,
       perSide: d.perSide == null ? null : d.perSide === true,
       block: clamp(Math.round(num(d.block, 0)), 0, 20),
-      note: str(d.note, 400)
+      note: str(d.note, 400),
+      // Which PROJECT GOJO card this item is ('thursday-c1'), or empty
+      // for a routine built by hand. See palaestra-gojo.js.
+      ref: str(d.ref, 40)
     };
   }
   function templateModel(d) {
@@ -634,7 +652,7 @@
       // it. Separate from the exercise media[] this routine's card
       // used to aggregate: that was a strip of thumbnails, this is
       // the card. Empty means the card has no image area at all.
-      cover: str(d.cover, 900),
+      cover: photoUrl(d.cover, 900),
       days: days,
       level: LEVEL_KEYS.indexOf(d.level) !== -1 ? d.level : '',
       items: (Array.isArray(d.items) ? d.items : []).map(templateItemModel).slice(0, 60),
@@ -653,6 +671,13 @@
       weight: num(d.weight, 0),
       reps: clamp(Math.round(num(d.reps, 0)), 0, 1000),
       rpe: clamp(num(d.rpe, 0), 0, 10),
+      // REPS IN RESERVE — how many more you could have done. null means
+      // "not recorded", which is a different answer from 0 (to failure),
+      // so it is never defaulted.
+      rir: d.rir == null || d.rir === '' ? null : clamp(Math.round(num(d.rir, 0)), 0, 10),
+      // How an assisted exercise was helped: "feet on bench", "band", a
+      // number. Free text, because assistance has no single unit.
+      assist: str(d.assist, 40),
       done: d.done === true,
       at: d.at == null ? null : num(d.at, 0)
     };
@@ -678,7 +703,42 @@
       notes: str(d.notes, 1200),
       media: cleanMedia(d.media),
       trackId: str(d.trackId, 80),
-      done: d.done === true
+      done: d.done === true,
+      // Copied from the routine item, like the name: a session logged
+      // today still finds its GOJO card after the routine is edited.
+      ref: str(d.ref, 40),
+      // Skipped on purpose, with an optional reason. Not the same as
+      // "not done": a skip is an answer.
+      skipped: d.skipped === true,
+      skipReason: str(d.skipReason, 200)
+    };
+  }
+  // §READINESS — asked before a GOJO session starts. Recorded on the
+  // session so a hard day can be read against how it began. Every field
+  // may be blank: a skipped question is not a "fine".
+  var READY_BACK = ['', 'none', 'mild', 'concerning'];
+  function scale5(v) { return v == null || v === '' ? null : clamp(Math.round(num(v, 0)), 1, 5); }
+  function readinessModel(d) {
+    if (!d || typeof d !== 'object') return null;
+    return {
+      energy: scale5(d.energy),
+      sleepH: d.sleepH == null || d.sleepH === '' ? null : clamp(Math.round(num(d.sleepH, 0) * 2) / 2, 0, 16),
+      workFatigue: scale5(d.workFatigue),
+      soreness: scale5(d.soreness),
+      back: READY_BACK.indexOf(d.back) !== -1 ? d.back : '',
+      breath: d.breath === true,
+      dizzy: d.dizzy === true,
+      nerve: d.nerve === true,
+      at: num(d.at, Date.now())
+    };
+  }
+  function symptomsModel(d) {
+    if (!d || typeof d !== 'object') return null;
+    return {
+      back: READY_BACK.indexOf(d.back) !== -1 ? d.back : '',
+      breath: clamp(Math.round(num(d.breath, 0)), 0, 3),   // 0 none · 1 normal for the effort · 2 more than usual · 3 unusual
+      exertion: d.exertion == null || d.exertion === '' ? null : clamp(Math.round(num(d.exertion, 0)), 1, 10),
+      note: str(d.note, 600)
     };
   }
   function sessionModel(d) {
@@ -704,7 +764,15 @@
       cardioMin: clamp(Math.round(num(d.cardioMin, 0)), 0, 1440),
       notes: str(d.notes, 4000),
       media: cleanMedia(d.media),
-      trackId: str(d.trackId, 80)
+      trackId: str(d.trackId, 80),
+      // PROJECT GOJO. Which volume the session was PLANNED at, and how
+      // many working sets that came to — so History can say "planned 8,
+      // did 8" for an Introductory day instead of "8 of 18".
+      mode: d.mode === 'intro' || d.mode === 'full' ? d.mode : '',
+      plannedSets: clamp(Math.round(num(d.plannedSets, 0)), 0, 200),
+      prescribedSets: clamp(Math.round(num(d.prescribedSets, 0)), 0, 200),
+      readiness: readinessModel(d.readiness),
+      symptoms: symptomsModel(d.symptoms)
     };
   }
   function bodyModel(d) {
@@ -1120,8 +1188,12 @@
   // ============================================================
   // STARTING A WORKOUT
   // ============================================================
-  function entriesFromTemplate(tpl) {
+  // opts.mode 'intro' caps every exercise at opts.introRounds sets — the
+  // PLANNED volume, so the logger draws only the rows you meant to do.
+  function entriesFromTemplate(tpl, opts) {
     if (!tpl) return [];
+    opts = opts || {};
+    var cap = opts.mode === 'intro' ? (opts.introRounds === 1 ? 1 : 2) : 0;
     return (tpl.items || []).map(function (item) {
       var ex = Exercises.get(item.exerciseId);
       var sets = item.sets == null ? (ex ? ex.sets : 3) : item.sets;
@@ -1133,6 +1205,7 @@
       // routine could show "3 × 45" for a wall sit measured in seconds.
       var unit = item.unit == null ? (ex ? ex.unit : 'reps') : item.unit;
       var perSide = item.perSide == null ? (ex ? ex.perSide : false) : item.perSide;
+      if (cap) sets = Math.min(sets, cap);
       var blank = [];
       for (var i = 0; i < sets; i++) blank.push(setModel({}));
       return entryModel({
@@ -1146,7 +1219,8 @@
         sets: blank,
         notes: item.note || (ex ? ex.notes : ''),
         media: ex ? ex.media : [],
-        trackId: ex ? ex.trackId : ''
+        trackId: ex ? ex.trackId : '',
+        ref: item.ref || ''
       });
     });
   }
@@ -1213,9 +1287,13 @@
       // this is where it is recorded.
       level: opts.level || (tpl ? tpl.level : '') || '',
       status: 'live',
-      entries: tpl ? entriesFromTemplate(tpl) : [],
+      entries: tpl ? entriesFromTemplate(tpl, opts) : [],
       startedAt: Date.now(),
-      trackId: tpl ? tpl.trackId : ''
+      trackId: tpl ? tpl.trackId : '',
+      mode: opts.mode || '',
+      plannedSets: tpl && opts.mode ? plannedSets(tpl, opts.mode, opts.introRounds).planned : 0,
+      prescribedSets: tpl && opts.mode ? plannedSets(tpl, 'full').prescribed : 0,
+      readiness: opts.readiness || null
     });
     setLive({ sessionId: ses.id, focusIndex: 0, restEndsAt: null, restSec: 0, runningSince: Date.now() });
     return ses;
@@ -1770,251 +1848,81 @@
     ['Stationary Bike', 'Cardio', 'Bike', 1, 1, 1, 0]
   ];
   // ============================================================
-  // §PROGRAMS — the HIGH / MID / LOW system.
+  // §PROGRAMS — PROJECT GOJO (2026-12-13).
   //
-  // Three versions of the same training week. HIGH is the full session,
-  // MID keeps the highest-return lifts and drops accessory volume and
-  // conditioning, LOW is the minimum effective dose. They are three
-  // programmed options, not one program and two apologies for it, and
-  // nothing in this file is allowed to treat them otherwise.
+  // Replaces the HIGH / MID / LOW superset week. Damian chose to
+  // REPLACE it: the old routines are snapshotted (see §PROGRAM RESET)
+  // and removed, every logged session stays exactly as it was.
   //
-  // This is CONTENT, not a seed. ensureSeeded() still ships exercises only —
-  // "a routine is a decision, and the app does not get to make it for you" —
-  // and installing these is an explicit, repeatable, additive act with its
-  // own button in Settings. It dedupes on importSource + importSourceId, so
-  // running it a second time adds only what is missing. That matters: if
-  // these ever disappear again they are one tap away rather than an evening.
+  // THE PROGRAM IS NOT IN THIS FILE. It lives in palaestra-gojo.js
+  // (window.PalGojo), generated from docs/gojo/gojo-program.json, and
+  // this section only turns it into routines. Pages that load this file
+  // without palaestra-gojo.js (Main, Future Self) never install
+  // anything, and resetProgramsOnce() refuses to run without it rather
+  // than mark a reset done that it could not do.
+  //
+  // A routine item carries `ref` ('thursday-c1'), the join back to its
+  // card: technique, research and physique note are looked up, never
+  // copied into storage.
+  //
+  // THE LEVEL IS NOT THE VOLUME KNOB ANY MORE. Every GOJO routine has
+  // level '' ("stands in at every level"), so plannedFor() and Main's
+  // Today card keep working whatever pal:levels says. GOJO's own knob
+  // is Introductory / Full volume, in pal:gojo — see §GOJO.
   // ============================================================
-
-  // Every exercise the three programs call for, with its form cues.
-  // [name, muscle, equipment, sets, repMin, repMax, restSec, unit, perSide, cues]
-  //
-  // MUSCLES is a fixed twelve — it drives the --cover colour table and the
-  // filter chips — so side and rear delts resolve to Shoulders, hip flexors
-  // and the deep core to Core. The precise group is in the cues where it
-  // matters.
-  var PROGRAM_EXERCISES = [
-    ['Incline DB Press', 'Chest', 'Dumbbell', 3, 10, 12, 90, 'reps', false,
-      'Upper chest, triceps, front delts. Shoulder blades back and down; slight arch; lower the dumbbells under control; press up and slightly inward.'],
-    ['Seated Arnold Press', 'Shoulders', 'Dumbbell', 3, 10, 12, 90, 'reps', false,
-      'Brace the core; rotate smoothly; do not overarch the lower back; finish with the dumbbells overhead.'],
-    ['Lateral Raises', 'Shoulders', 'Dumbbell', 4, 15, 20, 45, 'reps', false,
-      'Side delts. Soft elbows; lead with the elbows; stop near shoulder height; no swinging.'],
-    ['Ring Push-ups', 'Chest', 'Rings', 3, 10, 12, 60, 'reps', false,
-      'Keep the rings stable; body straight; elbows roughly 30–45°; chest between the rings.'],
-    ['DB Skull Crushers', 'Triceps', 'Dumbbell', 3, 10, 12, 60, 'reps', false,
-      'Keep the upper arms fixed; bend only at the elbows; lower beside the forehead.'],
-    ['Goblet Squats', 'Legs', 'Dumbbell', 3, 10, 12, 90, 'reps', false,
-      'Quads and glutes. Dumbbell tight to the chest; brace; knees track the toes; full comfortable depth.'],
-    ['Standing Calf Raises', 'Calves', 'Dumbbell', 3, 15, 20, 45, 'reps', false,
-      'Full stretch at the bottom; drive onto the toes; pause a second at the top; do not bounce.'],
-    ['Jump Rope', 'Cardio', 'Jump Rope', 3, 5, 5, 60, 'min', false,
-      'Stay light on the feet; small jumps; elbows close; turn the rope from the wrists.'],
-    ['Wide-Grip Pull-ups', 'Back', 'Pull-up Bar', 4, 6, 10, 120, 'reps', false,
-      'Lats, upper back, biceps. Start from a controlled hang; pull the chest upward; shoulders away from the ears; no kicking.'],
-    ['DB Pullover', 'Back', 'Dumbbell', 3, 10, 12, 75, 'reps', false,
-      'Lats, chest, serratus. Ribs down; slight elbow bend; stretch behind the head; pull using the lats.'],
-    ['Rear Delt Flyes', 'Shoulders', 'Dumbbell', 3, 12, 15, 45, 'reps', false,
-      'Rear delts and upper back. Hinge forward; soft elbows; spread the dumbbells apart; do not shrug.'],
-    ['Hammer Curls', 'Biceps', 'Dumbbell', 3, 10, 12, 60, 'reps', false,
-      'Biceps, brachialis, forearms. Neutral grip; elbows stay near the torso; no swinging.'],
-    ['Reverse Curls', 'Forearms', 'Dumbbell', 3, 12, 15, 60, 'reps', false,
-      'Palms down; wrists neutral; elbows fixed.'],
-    ['Romanian Deadlifts', 'Legs', 'Dumbbell', 3, 10, 12, 120, 'reps', false,
-      'Hamstrings, glutes, back. Soft knees; push the hips backward; back neutral; feel the hamstring stretch.'],
-    ['Hanging Leg Raises', 'Core', 'Pull-up Bar', 3, 10, 12, 60, 'reps', false,
-      'Abs and hip flexors. Brace before raising; curl the pelvis upward; minimise swinging.'],
-    ['Incline Treadmill Walk', 'Cardio', 'Treadmill', 2, 20, 20, 300, 'min', false,
-      'Comfortable sustainable pace; upright posture; do not hang on the rails.'],
-    ['Walking Lunges', 'Legs', 'Bodyweight', 2, 15, 15, 60, 'reps', true,
-      'Long controlled steps; front knee follows the toes; keep the intensity easy.'],
-    ['Stomach Vacuums', 'Core', 'None', 5, 30, 30, 30, 'sec', false,
-      'Deep core. Fully exhale; draw the abdomen inward; keep breathing controlled where you can.'],
-    ['Yoga', 'Full Body', 'Mat', 2, 10, 15, 0, 'min', false,
-      'Mobility and recovery. Slow breathing; controlled stretches; do not force range of motion.'],
-    ['Seated DB Press', 'Shoulders', 'Dumbbell', 4, 8, 10, 120, 'reps', false,
-      'Brace the core; forearms vertical; press overhead without excessive back arch.'],
-    ['Front Raises', 'Shoulders', 'Dumbbell', 3, 10, 12, 45, 'reps', false,
-      'Front delts. Raise under control to shoulder height; keep the ribs down.'],
-    ['Ring Dips', 'Chest', 'Rings', 3, 10, 12, 90, 'reps', false,
-      'Chest, triceps, shoulders. Stabilise the rings; controlled descent; shoulders stay packed.'],
-    ['Bulgarian Split Squats', 'Legs', 'Dumbbell', 3, 10, 10, 90, 'reps', true,
-      'Quads and glutes. Front foot planted; lower vertically; knee tracks the toes; drive through the whole foot.'],
-    ['Chin-ups', 'Back', 'Pull-up Bar', 4, 6, 10, 120, 'reps', false,
-      'Lats, biceps, upper back. Controlled hang; pull the chest toward the bar; avoid swinging.'],
-    ['DB Row', 'Back', 'Dumbbell', 3, 8, 10, 90, 'reps', false,
-      'Lats and upper back. Brace the torso; pull toward the hip; do not twist or jerk.'],
-    ['Incline DB Curls', 'Biceps', 'Dumbbell', 3, 10, 12, 60, 'reps', false,
-      'Let the arms hang; keep the shoulders back; curl without moving the upper arm.'],
-    ['Leg/Nordic Curls', 'Legs', 'Other', 3, 8, 12, 90, 'reps', false,
-      'Hamstrings. Keep the hips controlled; squeeze the hamstrings; emphasise a slow eccentric.'],
-    ['Glute Bridges', 'Glutes', 'Dumbbell', 3, 10, 15, 75, 'reps', false,
-      'Glutes and hamstrings. Posterior pelvic tilt; drive the hips upward; squeeze the glutes instead of arching the back.'],
-    ['Hanging Knee Tucks', 'Core', 'Pull-up Bar', 3, 12, 15, 60, 'reps', false,
-      'Curl the pelvis toward the ribs; minimise swinging.'],
-    ['Lateral Raise Triset', 'Shoulders', 'Dumbbell', 3, 0, 0, 60, 'reps', false,
-      'Three lateral-raise variations back to back, no rest between them. Keep the tension on the delts; chase control and burn rather than load.'],
-    ['Seated Calf Raises', 'Calves', 'Dumbbell', 4, 15, 20, 45, 'reps', false,
-      'Full stretch; pause at the top; controlled lowering.'],
-    ['Wall Sit', 'Legs', 'Wall', 3, 45, 60, 60, 'sec', false,
-      'Quads. Back flat against the wall; knees at roughly 90°; feet planted.'],
-    ['Hanging L-Sit', 'Core', 'Pull-up Bar', 3, 0, 0, 60, 'max', false,
-      'Core and hip flexors. Brace hard; depress the shoulders; minimise swinging. Hold as long as the position stays clean.'],
-    ['Pull-ups', 'Back', 'Pull-up Bar', 2, 5, 10, 90, 'reps', false,
-      'Full controlled reps from a hang; do not kick.']
-  ];
-
-  // ============================================================
-  // §THE TRAINING WEEK — three tiers of one superset program.
-  //
-  // Replaced wholesale 2026-08-25. The week before this one was eight
-  // straight exercises a day with a rest after each; this one is three
-  // BLOCKS a day, each a pair done back to back with a single 75-second
-  // rest after the pair. Same working sets, roughly half the dead time:
-  // ~30 min at HIGH, ~20 at MID, ~10 at LOW.
-  //
-  // A pair is always upper + lower, or a big compound + a small isolation,
-  // so the two exercises never compete for the same muscle and pairing
-  // costs nothing on either lift.
-  //
-  // Weekly direct sets this lands on: shoulders ~15–18, back ~12,
-  // hamstrings/glutes ~9–12, chest and quads ~6–9, calves ~6. Ten weekly
-  // sets per muscle is the threshold for maximising growth; 12–20 is the
-  // optimum band. Every group here clears the "real growth" floor.
-  //
-  // [exerciseName, sets, repMin, repMax, restSec, unit, perSide, note]
-  // A null in a numeric slot means "inherit from the library record".
-  // `blocks` nests those rows: one inner array per block, and a block of
-  // one is simply an exercise that is not paired with anything.
-  // ============================================================
-  var WARMUP_HIGH = '3 min general movement first \u2014 light cardio, arm circles, bodyweight squats. Not a warm-up set per exercise. ';
-  var WARMUP_MID = '2 min general movement first. ';
-  var BLOCK_RULE = 'Each block is a pair: set A, straight into set B, then rest 75 sec. The rest goes AFTER the pair, never between the two \u2014 that is the whole time saving. Repeat for every set, then move to the next block.';
-
-  var PROGRAM_ROUTINES = [
-    // ---------------- HIGH \u00b7 Progress Day \u00b7 ~30 min ----------------
-    { day: 'mon', level: 'high', type: 'Push', name: 'Monday Push \u2014 HIGH',
-      notes: WARMUP_HIGH + BLOCK_RULE + ' Chest, shoulders and quads. Three blocks, ~24 min of lifting, ~30 min door to door.',
-      blocks: [
-        [['Incline DB Press', 3, 10, 12, 75], ['Goblet Squats', 3, 10, 12, 75]],
-        [['Seated Arnold Press', 3, 10, 12, 75], ['Standing Calf Raises', 3, 15, 20, 75]],
-        [['Lateral Raises', 3, 15, 20, 75], ['Ring Push-ups', 3, 10, 12, 75]]
-      ] },
-    { day: 'tue', level: 'high', type: 'Pull', name: 'Tuesday Pull \u2014 HIGH',
-      notes: WARMUP_HIGH + BLOCK_RULE + ' Back, biceps and posterior chain. Pull-ups first while you are freshest.',
-      blocks: [
-        [['Wide-Grip Pull-ups', 3, 6, 10, 75], ['Romanian Deadlifts', 3, 10, 12, 75]],
-        [['DB Pullover', 3, 10, 12, 75], ['Hanging Leg Raises', 3, 10, 12, 75]],
-        [['Hammer Curls', 3, 10, 12, 75], ['Rear Delt Flyes', 3, 12, 15, 75]]
-      ] },
-    { day: 'wed', level: 'high', type: 'Mobility', name: 'Wednesday Recovery \u2014 HIGH',
-      notes: 'Active recovery, and the one day that is deliberately NOT dense \u2014 nothing here is paired and nothing is meant to be hard. Take as long as you like between pieces.',
-      blocks: [
-        [['Incline Treadmill Walk', 1, 15, 15, 120, 'min', false, 'Easy incline, conversational pace.']],
-        [['Stomach Vacuums', 1, 3, 3, 60, 'min', false, 'Broken up however you like across the three minutes.']],
-        [['Yoga', 1, 8, 10, 0, 'min', false, 'A short flow, three or four poses. Hold what feels tight.']]
-      ] },
-    { day: 'thu', level: 'high', type: 'Push', name: 'Thursday Push \u2014 HIGH',
-      notes: WARMUP_HIGH + BLOCK_RULE + ' Shoulder priority and unilateral legs. The rope at the end is a finisher, not a block \u2014 it is not paired with anything.',
-      blocks: [
-        [['Seated DB Press', 3, 8, 10, 75], ['Bulgarian Split Squats', 3, 10, 10, 75, 'reps', true]],
-        [['Ring Dips', 3, 10, 12, 75], ['Lateral Raises', 3, 15, 20, 75]],
-        [['Jump Rope', 1, 2, 3, 0, 'min', false, 'Finisher. Straight through, then done.']]
-      ] },
-    { day: 'fri', level: 'high', type: 'Pull', name: 'Friday Pull \u2014 HIGH',
-      notes: WARMUP_HIGH + BLOCK_RULE + ' Lats, arms and posterior chain. Chin-ups first, for the same reason pull-ups go first on Tuesday.',
-      blocks: [
-        [['Chin-ups', 3, 6, 10, 75], ['Leg/Nordic Curls', 3, 8, 12, 75]],
-        [['DB Row', 3, 8, 10, 75], ['Glute Bridges', 3, 10, 15, 75]],
-        [['Incline DB Curls', 3, 10, 12, 75], ['Hanging Knee Tucks', 3, 12, 15, 75]]
-      ] },
-    { day: 'sat', level: 'high', type: 'Full Body', name: 'Saturday Shoulders \u2014 HIGH',
-      notes: WARMUP_HIGH + BLOCK_RULE + ' Shoulders, core and calves \u2014 the accessories that carry the week. Block 1 can genuinely be done at the same time: hold the wall sit and fly with the dumbbells while you are down there.',
-      blocks: [
-        [['Wall Sit', 3, 45, 60, 75, 'sec'], ['Rear Delt Flyes', 3, 12, 15, 75, 'reps', false, 'Can be done during the wall sit rather than after it.']],
-        [['Lateral Raise Triset', 3, 12, 15, 75, 'reps', false, 'Front, lateral, rear \u2014 12\u201315 each, no rest between the three.'], ['Seated Calf Raises', 3, 15, 20, 75]],
-        [['Hanging L-Sit', 3, null, null, 75, 'max'], ['Stomach Vacuums', 3, 30, 30, 75, 'sec']]
-      ] },
-
-    // ---------------- MID \u00b7 Maintenance \u00b7 ~20 min ----------------
-    { day: 'mon', level: 'mid', type: 'Push', name: 'Monday Push \u2014 MID',
-      notes: WARMUP_MID + BLOCK_RULE + ' Two blocks instead of three, ~20 min. This is not half a workout \u2014 it is the version of Monday that fits the day you actually have.',
-      blocks: [
-        [['Incline DB Press', 3, 10, 12, 75], ['Goblet Squats', 3, 10, 12, 75]],
-        [['Lateral Raises', 3, 15, 20, 75], ['Ring Push-ups', 3, 10, 12, 75]]
-      ] },
-    { day: 'tue', level: 'mid', type: 'Pull', name: 'Tuesday Pull \u2014 MID',
-      notes: WARMUP_MID + BLOCK_RULE + ' The two blocks that carry the most back volume. Arms come out first because the pulling already works them.',
-      blocks: [
-        [['Wide-Grip Pull-ups', 3, 6, 10, 75], ['Romanian Deadlifts', 3, 10, 12, 75]],
-        [['DB Pullover', 3, 10, 12, 75], ['Hanging Leg Raises', 3, 10, 12, 75]]
-      ] },
-    { day: 'wed', level: 'mid', type: 'Mobility', name: 'Wednesday Recovery \u2014 MID',
-      notes: 'Active recovery. Not paired, not dense, not meant to be hard.',
-      blocks: [
-        [['Incline Treadmill Walk', 1, 12, 12, 120, 'min', false, 'Easy incline, conversational pace.']],
-        [['Stomach Vacuums', 1, 3, 3, 60, 'min']],
-        [['Yoga', 1, 5, 8, 0, 'min', false, 'A few stretches for whatever time is left.']]
-      ] },
-    { day: 'thu', level: 'mid', type: 'Push', name: 'Thursday Push \u2014 MID',
-      notes: WARMUP_MID + BLOCK_RULE + ' Shoulders and unilateral legs, without the rope finisher.',
-      blocks: [
-        [['Seated DB Press', 3, 8, 10, 75], ['Bulgarian Split Squats', 3, 10, 10, 75, 'reps', true]],
-        [['Ring Dips', 3, 10, 12, 75], ['Lateral Raises', 3, 15, 20, 75]]
-      ] },
-    { day: 'fri', level: 'mid', type: 'Pull', name: 'Friday Pull \u2014 MID',
-      notes: WARMUP_MID + BLOCK_RULE + ' Lats and posterior chain. Direct arm work comes out first \u2014 the rows and chin-ups already cover it.',
-      blocks: [
-        [['Chin-ups', 3, 6, 10, 75], ['Leg/Nordic Curls', 3, 8, 12, 75]],
-        [['DB Row', 3, 8, 10, 75], ['Glute Bridges', 3, 10, 15, 75]]
-      ] },
-    { day: 'sat', level: 'mid', type: 'Full Body', name: 'Saturday Shoulders \u2014 MID',
-      notes: WARMUP_MID + BLOCK_RULE + ' Shoulders and calves. Block 1 can be done simultaneously \u2014 fly while you hold the wall sit.',
-      blocks: [
-        [['Wall Sit', 3, 45, 60, 75, 'sec'], ['Rear Delt Flyes', 3, 12, 15, 75, 'reps', false, 'Can be done during the wall sit rather than after it.']],
-        [['Lateral Raise Triset', 3, 12, 15, 75, 'reps', false, 'Front, lateral, rear \u2014 12\u201315 each, no rest between the three.'], ['Seated Calf Raises', 3, 15, 20, 75]]
-      ] },
-
-    // ---------------- LOW \u00b7 Consistency \u00b7 ~10 min ----------------
-    // The floor, and the only number that matters here is that it is not
-    // zero. One block. Two sets is a finished LOW day; three if it is there.
-    { day: 'mon', level: 'low', type: 'Push', name: 'Monday Push \u2014 LOW',
-      notes: 'One block, ~10 min. Set A, straight into set B, rest 75 sec, repeat. Two sets finishes this \u2014 do the third only if it is there. Zero is the only real failure state.',
-      blocks: [
-        [['Incline DB Press', 3, 10, 12, 75], ['Goblet Squats', 3, 10, 12, 75]]
-      ] },
-    { day: 'tue', level: 'low', type: 'Pull', name: 'Tuesday Pull \u2014 LOW',
-      notes: 'One block, ~10 min. Set A, straight into set B, rest 75 sec, repeat. Two sets finishes this; three if it is there.',
-      blocks: [
-        [['Wide-Grip Pull-ups', 3, 6, 10, 75], ['Romanian Deadlifts', 3, 10, 12, 75]]
-      ] },
-    { day: 'wed', level: 'low', type: 'Mobility', name: 'Wednesday Recovery \u2014 LOW',
-      notes: 'The walk on its own still counts. Ten minutes, easy, and the day is done.',
-      blocks: [
-        [['Incline Treadmill Walk', 1, 10, 10, 0, 'min']]
-      ] },
-    { day: 'thu', level: 'low', type: 'Push', name: 'Thursday Push \u2014 LOW',
-      notes: 'One block, ~10 min. Set A, straight into set B, rest 75 sec, repeat. Two sets finishes this; three if it is there.',
-      blocks: [
-        [['Seated DB Press', 3, 8, 10, 75], ['Bulgarian Split Squats', 3, 10, 10, 75, 'reps', true]]
-      ] },
-    { day: 'fri', level: 'low', type: 'Pull', name: 'Friday Pull \u2014 LOW',
-      notes: 'One block, ~10 min. Set A, straight into set B, rest 75 sec, repeat. Two sets finishes this; three if it is there.',
-      blocks: [
-        [['Chin-ups', 3, 6, 10, 75], ['Leg/Nordic Curls', 3, 8, 12, 75]]
-      ] },
-    { day: 'sat', level: 'low', type: 'Full Body', name: 'Saturday Shoulders \u2014 LOW',
-      notes: 'One block, ~10 min, and both halves can be done at once \u2014 hold the wall sit and fly with the dumbbells while you are down there.',
-      blocks: [
-        [['Wall Sit', 3, 45, 60, 75, 'sec'], ['Rear Delt Flyes', 3, 12, 15, 75, 'reps', false, 'Can be done during the wall sit rather than after it.']]
-      ] },
-
-    // ---------------- Every level ----------------
-    // level '' stands in whichever tier is chosen, which is what a rest day is.
-    { day: 'sun', level: '', type: 'Rest', name: 'Sunday \u2014 Rest',
-      notes: 'Nothing required. Taking this keeps the streak \u2014 it does not break it.',
-      blocks: [] }
-  ];
+  var GOJO_SOURCE = 'program-gojo';
+  var GOJO_TYPE = { mon: 'Upper', tue: 'Lower', thu: 'Upper', sat: 'Lower' };
+  function gojo() {
+    var G = global.PalGojo;
+    return G && Array.isArray(G.days) && G.moves ? G : null;
+  }
+  // The day records, or [] where palaestra-gojo.js is not loaded.
+  function programRoutines() { var G = gojo(); return G ? G.days : []; }
+  function gojoDay(dayKey) {
+    var days = programRoutines();
+    for (var i = 0; i < days.length; i++) if (days[i].key === dayKey) return days[i];
+    return null;
+  }
+  // Every card by ref, with its block and day alongside.
+  function gojoCard(ref) {
+    var days = programRoutines();
+    for (var i = 0; i < days.length; i++) {
+      for (var j = 0; j < days[i].blocks.length; j++) {
+        var b = days[i].blocks[j];
+        for (var k = 0; k < b.exercises.length; k++) {
+          if (b.exercises[k].ref === ref) return { day: days[i], block: b, ex: b.exercises[k] };
+        }
+      }
+    }
+    return null;
+  }
+  // The installed routine for a GOJO day, or null when it has been deleted.
+  function gojoTemplate(dayKey) {
+    var id = 'gojo:' + dayKey;
+    return Templates.list().filter(function (t) {
+      return t.importSource === GOJO_SOURCE && t.importSourceId === id;
+    })[0] || null;
+  }
+  function gojoResearch(id) {
+    var G = gojo();
+    if (!G) return null;
+    for (var i = 0; i < G.research.length; i++) if (G.research[i].id === id) return G.research[i];
+    return null;
+  }
+  // The first card that uses a movement — its prescription seeds a NEW
+  // library exercise. An existing one keeps its own defaults; the routine
+  // items override them explicitly anyway.
+  function firstUseOf(G, move) {
+    for (var i = 0; i < G.days.length; i++) {
+      for (var j = 0; j < G.days[i].blocks.length; j++) {
+        var b = G.days[i].blocks[j];
+        for (var k = 0; k < b.exercises.length; k++) {
+          if (b.exercises[k].move === move) return { block: b, ex: b.exercises[k] };
+        }
+      }
+    }
+    return null;
+  }
 
   // Matching a program exercise to one already in the library. Normalised
   // rather than exact, because "Incline DB Press" and "Incline Dumbbell
@@ -2039,90 +1947,110 @@
   }
 
   /**
-   * Install (or repair) the HIGH / MID / LOW programs.
+   * Install (or repair) the PROJECT GOJO routines.
    *
-   * Additive and idempotent. Exercises are matched by normalised name and
-   * only ever gain empty fields. Routines are keyed by importSourceId, so a
-   * routine you have since customised is left exactly as it is and only
-   * genuinely missing ones are written.
+   * Additive and idempotent, exactly as the HIGH/MID/LOW installer was:
+   * a library exercise is found by normalised name — then by its
+   * aliases, so "Dumbbell Lateral Raise" adopts the "Lateral Raises"
+   * you already have and its history comes with it — and only a missing
+   * one is created. A routine is keyed by importSourceId, so one you have
+   * since edited is left exactly as it is.
    *
    * @returns {{exercises:number, exercisesEnriched:number, routines:number}}
    */
   function installPrograms() {
     var res = { exercises: 0, exercisesEnriched: 0, routines: 0 };
-    var byName = {};
+    var G = gojo();
+    if (!G) return res;
+    var byMove = {};
 
-    PROGRAM_EXERCISES.forEach(function (row, i) {
-      var name = row[0];
-      var found = findExerciseByName(name);
-      if (found) {
-        var patch = {};
-        if (!found.notes && row[9]) patch.notes = row[9];
-        if (found.unit === 'reps' && row[7] !== 'reps') patch.unit = row[7];
-        if (!found.perSide && row[8]) patch.perSide = true;
-        // Equipment only on a record nothing has touched: a seeded "Standing
-        // Calf Raise / Machine" becoming "Dumbbell" is right, the reader's own
-        // choice being rewritten is not.
-        if (looksUntouched(found) && row[2] && found.equipment !== row[2]) patch.equipment = row[2];
-        if (Object.keys(patch).length) { Exercises.update(found.id, patch); res.exercisesEnriched++; }
-        byName[name] = Exercises.get(found.id);
-        return;
+    Object.keys(G.moves).forEach(function (key, i) {
+      var m = G.moves[key];
+      var byImport = Exercises.list().filter(function (x) {
+        return x.importSource === GOJO_SOURCE && x.importSourceId === 'ex:' + key;
+      })[0];
+      var found = byImport || findExerciseByName(m.name);
+      if (!found) {
+        (m.aliases || []).some(function (a) { found = findExerciseByName(a); return !!found; });
       }
-      byName[name] = Exercises.add({
-        name: name, muscle: row[1], equipment: row[2],
-        sets: row[3], repMin: row[4], repMax: row[5], restSec: row[6],
-        unit: row[7], perSide: row[8], notes: row[9],
+      if (found) { byMove[key] = found; return; }
+      var first = firstUseOf(G, key);
+      if (!first) return;
+      byMove[key] = Exercises.add({
+        name: m.name, muscle: m.muscle, equipment: m.equipment,
+        sets: first.ex.sets, repMin: first.ex.repMin, repMax: first.ex.repMax,
+        restSec: first.block.restMin, unit: first.ex.unit, perSide: first.ex.perSide,
+        notes: first.ex.technique,
         order: 1000 + i,
-        importSource: 'program-hml', importSourceId: 'ex:' + exMatchKey(name)
+        importSource: GOJO_SOURCE, importSourceId: 'ex:' + key
       });
       res.exercises++;
     });
 
     var have = {};
     Templates.list().forEach(function (t) {
-      if (t.importSource === 'program-hml' && t.importSourceId) have[t.importSourceId] = true;
+      if (t.importSource === GOJO_SOURCE && t.importSourceId) have[t.importSourceId] = true;
     });
 
-    PROGRAM_ROUTINES.forEach(function (r, i) {
-      var sourceId = r.day + ':' + (r.level || 'any');
+    G.days.forEach(function (d, i) {
+      var sourceId = 'gojo:' + d.key;
       if (have[sourceId]) return;
-      // `blocks` is nested for readability; `items` is flat because that is
-      // what a routine is. The block NUMBER is the block's position, so the
-      // stored order and the written order are the same thing.
       var items = [];
-      (r.blocks || []).forEach(function (group, b) {
-        group.forEach(function (it) {
-          var ex = byName[it[0]] || findExerciseByName(it[0]);
+      d.blocks.forEach(function (b, bi) {
+        b.exercises.forEach(function (e) {
+          var ex = byMove[e.move];
           items.push({
             exerciseId: ex ? ex.id : '',
-            sets: it[1] == null ? null : it[1],
-            repMin: it[2] == null ? null : it[2],
-            repMax: it[3] == null ? null : it[3],
-            restSec: it[4] == null ? null : it[4],
-            unit: it[5] == null ? null : it[5],
-            perSide: it[6] == null ? null : it[6],
+            sets: e.sets, repMin: e.repMin, repMax: e.repMax,
+            // The LOWER bound of the block's range: the timer starts there
+            // and the logger offers +30s up to the top of it.
+            restSec: b.restMin,
+            unit: e.unit, perSide: e.perSide,
             // A block of one is not a superset, so it is left unblocked —
-            // otherwise Wednesday's three separate pieces would draw as
-            // three one-exercise pairs.
-            block: group.length > 1 ? b + 1 : 0,
-            note: it[7] || ''
+            // the same rule the superset week used. A finisher stays a
+            // finisher; it never grows a fictional partner.
+            block: b.exercises.length > 1 ? bi + 1 : 0,
+            note: '',
+            ref: e.ref
           });
         });
       });
       Templates.add({
-        name: r.name, type: r.type, days: [r.day], level: r.level, notes: r.notes,
+        name: d.day + ' — ' + d.title,
+        type: GOJO_TYPE[d.key] || 'Custom',
+        days: [d.key], level: '',
+        notes: d.objective + ' ' + G.warmup,
         order: i,
-        importSource: 'program-hml', importSourceId: sourceId,
+        importSource: GOJO_SOURCE, importSourceId: sourceId,
         items: items
       });
       res.routines++;
     });
 
+    // The other three days, as the program's own schedule has them:
+    // Wednesday an easy walk, Friday recovery, Sunday rest. A REST routine,
+    // because that is what Main's Today card and the streak read — a rest
+    // day taken keeps the plan, where "nothing scheduled" is merely silent.
+    if (!have['gojo:rest']) {
+      Templates.add({
+        name: 'Recovery — easy walk or rest', type: 'Rest',
+        days: ['wed', 'fri', 'sun'], level: '',
+        notes: 'Nothing required. An easy 10–20 minute walk if you feel like it; adjust for work fatigue.',
+        order: G.days.length,
+        importSource: GOJO_SOURCE, importSourceId: 'gojo:rest',
+        items: []
+      });
+      res.routines++;
+    }
+
     if (res.routines || res.exercises) storeSet(KEYS.programsAt, Date.now());
     return res;
   }
+  // The four TRAINING routines (the rest day is not counted).
   function programsInstalled() {
-    return Templates.list().filter(function (t) { return t.importSource === 'program-hml'; }).length;
+    return Templates.list().filter(function (t) {
+      return t.importSource === GOJO_SOURCE && t.type !== 'Rest';
+    }).length;
   }
 
   // ============================================================
@@ -2151,25 +2079,263 @@
   // Sessions, the exercise library, levels and days are untouched. Only
   // Templates are replaced.
   // ============================================================
-  var PROGRAM_RESET_ID = 'supersets-2026-08-25';
+  // 2026-12-13: the second reset, to PROJECT GOJO. Gentler than the
+  // first in one way: it removes only routines a PROGRAM installed
+  // (program-hml, or an older GOJO install), and a routine you built by
+  // hand is KEPT, just taken off the schedule — GOJO owns the week now,
+  // and two routines on one Monday is the problem a reset exists to stop.
+  var PROGRAM_RESET_ID = 'gojo-2026-12';
   function programResetDone() { return storeGet(KEYS.programReset) === PROGRAM_RESET_ID; }
   function replacePrograms() {
-    if (window.PalBackup && window.PalBackup.snapshot) {
-      window.PalBackup.snapshot('before-drop', { force: true, pinned: true });
+    if (!gojo()) return null;
+    if (global.PalBackup && global.PalBackup.snapshot) {
+      global.PalBackup.snapshot('before-drop', { force: true, pinned: true });
     }
-    var removed = 0;
-    Templates.list().forEach(function (t) { Templates.remove(t.id); removed++; });
+    var removed = 0, unscheduled = 0;
+    Templates.list().forEach(function (t) {
+      if (t.importSource === 'program-hml' || t.importSource === GOJO_SOURCE) {
+        Templates.remove(t.id); removed++;
+      } else if ((t.days || []).length) {
+        Templates.update(t.id, { days: [] }); unscheduled++;
+      }
+    });
     var r = installPrograms();
     storeSet(KEYS.programReset, PROGRAM_RESET_ID);
-    return { removed: removed, routines: r.routines, exercises: r.exercises };
+    return { removed: removed, unscheduled: unscheduled, routines: r.routines, exercises: r.exercises };
   }
   // Called once, after the cloud has spoken. Returns null when there was
-  // nothing to do, so a caller can tell "ran" from "already done".
+  // nothing to do, so a caller can tell "ran" from "already done". Never
+  // marks itself done on a page without the program to install.
   function resetProgramsOnce() {
-    if (programResetDone()) return null;
-    // A device that has never held a routine has nothing to replace — mark
-    // it done and let the ordinary seed/install path fill it in.
+    if (!gojo() || programResetDone()) return null;
     return replacePrograms();
+  }
+
+  // ============================================================
+  // §GOJO — the program's settings, and everything derived from them.
+  //
+  // pal:gojo holds THREE answers and nothing else:
+  //   startDate    — when week 1 began. Blank until Damian sets it; the
+  //                  page asks rather than assuming today.
+  //   mode         — 'intro' or 'full'. Introductory is the default, as
+  //                  the program's own weeks 1–2 say. It NEVER changes by
+  //                  itself: a week passing is not evidence of readiness.
+  //   introRounds  — 1 or 2 rounds per block while Introductory.
+  //
+  // Not written until something is set, and under `pal:`, so it rides the
+  // existing row with no sync change. Deliberately NOT in data-registry's
+  // `counted` list, same as pal:house: a key that is legitimately absent
+  // would read as a fault.
+  //
+  // Week, phase, checkpoints, adherence, the last comparable session and
+  // the progression hint are all computed on read. None is stored.
+  // ============================================================
+  function gojoSettingsModel(d) {
+    d = d || {};
+    var s = str(d.startDate, 10);
+    return {
+      startDate: /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '',
+      mode: d.mode === 'full' ? 'full' : 'intro',
+      introRounds: Math.round(num(d.introRounds, 2)) === 1 ? 1 : 2
+    };
+  }
+  function getGojo() { return gojoSettingsModel(storeGet(KEYS.gojo)); }
+  function hasGojoSettings() { return storeGet(KEYS.gojo) != null; }
+  function setGojo(patch) {
+    var next = gojoSettingsModel(Object.assign({}, getGojo(), patch || {}));
+    storeSet(KEYS.gojo, next);
+    return next;
+  }
+
+  /**
+   * Where a date sits in the 12 weeks.
+   * null — no start date set.
+   * { before: true, daysToStart } — the start is still ahead.
+   * { week: 1..12, complete: false } — inside the block.
+   * { week: 12, complete: true, over: n } — past it; time to reassess.
+   */
+  function gojoWeek(dateStr) {
+    var s = getGojo().startDate;
+    if (!s) return null;
+    var d = daysBetween(s, dateStr || today());
+    if (d < 0) return { before: true, daysToStart: -d, week: 0, complete: false };
+    var w = Math.floor(d / 7) + 1;
+    return { before: false, week: Math.min(w, 12), complete: w > 12, over: Math.max(0, w - 12), dayOfWeek: (d % 7) + 1 };
+  }
+  function gojoPhase(week) {
+    var G = gojo();
+    if (!G || !week) return null;
+    for (var i = 0; i < G.roadmap.length; i++) {
+      var p = G.roadmap[i];
+      if (week >= p.weeks[0] && week <= p.weeks[1]) return p;
+    }
+    return G.roadmap[G.roadmap.length - 1];
+  }
+  // Baseline is the start date; every later check falls on the LAST day of
+  // its week, because "the week-4 check" is the one you do after week 4.
+  function gojoCheckpoints() {
+    var G = gojo(), s = getGojo().startDate;
+    if (!G) return [];
+    return G.checkpoints.map(function (c) {
+      var date = s ? (c.week === 1 ? s : addDays(s, c.week * 7 - 1)) : '';
+      return { week: c.week, title: c.title, date: date, past: !!date && date < today() };
+    });
+  }
+  function nextCheckpoint() {
+    var t = today();
+    return gojoCheckpoints().filter(function (c) { return c.date && c.date >= t; })[0] || null;
+  }
+
+  /**
+   * How many working sets a routine comes to, at full volume and at the
+   * mode asked for. Introductory caps every exercise at introRounds sets
+   * and marks blocks after the second as optional — the program's own
+   * "prioritise supersets A and B when limited to 30 minutes".
+   */
+  function plannedSets(tpl, mode, introRounds) {
+    var out = { prescribed: 0, planned: 0, priority: 0 };
+    if (!tpl) return out;
+    var rounds = introRounds === 1 ? 1 : 2;
+    var blockNo = 0, lastBlock = -1;
+    (tpl.items || []).forEach(function (it, i) {
+      var ex = Exercises.get(it.exerciseId);
+      var sets = it.sets == null ? (ex ? ex.sets : 3) : it.sets;
+      var b = it.block || 0;
+      if (b === 0 || b !== lastBlock) blockNo++;
+      lastBlock = b === 0 ? -1 - i : b;
+      var mine = mode === 'intro' ? Math.min(sets, rounds) : sets;
+      out.prescribed += sets;
+      out.planned += mine;
+      if (blockNo <= 2) out.priority += mine;
+    });
+    return out;
+  }
+  // The letter of a GOJO block ('A'…'D') from an entry or item's ref, or ''.
+  function blockLetter(ref) {
+    var m = /-([a-z])\d+$/.exec(String(ref || ''));
+    return m ? m[1].toUpperCase() : '';
+  }
+
+  /**
+   * This week, Monday first: which days GOJO schedules, which are done.
+   * "Done" is any finished session on that date — starting Thursday's
+   * routine on a Wednesday is still training, and nothing here may read
+   * an honest answer as a failure.
+   */
+  function weekAdherence(dateStr) {
+    var t = dateStr || today();
+    var mon = mondayOf(t);
+    var sched = getSchedule();
+    var days = DAY_KEYS.map(function (dk, i) {
+      var date = addDays(mon, i);
+      var tpl = sched[dk] ? (sched[dk].any || sched[dk].high || sched[dk].mid || sched[dk].low) : null;
+      var scheduled = !!(tpl && tpl.type !== 'Rest');
+      return { key: dk, date: date, scheduled: scheduled, template: scheduled ? tpl : null,
+               done: sessionsOn(date).length > 0, past: date < t, today: date === t };
+    });
+    var scheduled = days.filter(function (d) { return d.scheduled; });
+    return {
+      days: days,
+      scheduled: scheduled.length,
+      dueSoFar: scheduled.filter(function (d) { return d.date <= t; }).length,
+      doneScheduled: scheduled.filter(function (d) { return d.done; }).length,
+      doneAny: days.filter(function (d) { return d.done; }).length
+    };
+  }
+
+  // The next GOJO training day on or after a date (today if it is one).
+  function nextTrainingDay(dateStr) {
+    var t = dateStr || today();
+    var sched = getSchedule();
+    for (var i = 0; i < 7; i++) {
+      var date = addDays(t, i), dk = weekdayKey(date), slot = sched[dk];
+      var tpl = slot ? (slot.any || slot.high || slot.mid || slot.low) : null;
+      if (tpl && tpl.type !== 'Rest') return { date: date, key: dk, template: tpl, isToday: i === 0 };
+    }
+    return null;
+  }
+
+  /**
+   * The most recent FINISHED session that logged this exercise, with the
+   * sets actually done. Matched by exerciseId, so an aliased library
+   * record ("Lateral Raises") brings its pre-GOJO history with it.
+   */
+  function lastComparable(exerciseId, exceptSessionId) {
+    if (!exerciseId) return null;
+    var list = sessionsSorted();
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (s.status !== 'done' || s.id === exceptSessionId) continue;
+      var entry = (s.entries || []).filter(function (e) {
+        return e.exerciseId === exerciseId && (e.sets || []).some(function (x) { return x.done; });
+      })[0];
+      if (!entry) continue;
+      return {
+        sessionId: s.id, date: s.date, entry: entry,
+        sets: entry.sets.filter(function (x) { return x.done; }).map(function (x) {
+          return { weight: x.weight, reps: x.reps, rir: x.rir == null ? null : x.rir, assist: x.assist || '' };
+        })
+      };
+    }
+    return null;
+  }
+  function recentComparable(exerciseId, n) {
+    var out = [], seen = {};
+    var list = sessionsSorted();
+    for (var i = 0; i < list.length && out.length < n; i++) {
+      var s = list[i];
+      if (s.status !== 'done' || seen[s.id]) continue;
+      var entry = (s.entries || []).filter(function (e) {
+        return e.exerciseId === exerciseId && (e.sets || []).some(function (x) { return x.done; });
+      })[0];
+      if (!entry) continue;
+      seen[s.id] = true;
+      out.push({ date: s.date, sets: entry.sets.filter(function (x) { return x.done; }) });
+    }
+    return out;
+  }
+
+  var DUMBBELLS = [15, 25, 35, 45];
+  function nextDumbbell(w) {
+    w = num(w, 0);
+    for (var i = 0; i < DUMBBELLS.length; i++) if (DUMBBELLS[i] > w) return DUMBBELLS[i];
+    return 0;
+  }
+
+  /**
+   * A SUGGESTION, never an action. Fires only when the top of the rep range
+   * was reached on every working set in each of the last TWO sessions that
+   * logged this exercise, and no set in them was taken to failure (RIR 0).
+   * Nothing is changed by it: the reader decides.
+   *
+   * The dumbbells jump 10 lb at a time, so the next pair is offered with its
+   * honest alternative — more reps, less assistance, a harder variation.
+   */
+  function progressionHint(exerciseId, repMax, unit) {
+    var two = recentComparable(exerciseId, 2);
+    if (two.length < 2 || !repMax) return null;
+    var topped = two.every(function (s) {
+      return s.sets.length > 0 && s.sets.every(function (x) {
+        return x.reps >= repMax && x.rir !== 0;
+      });
+    });
+    if (!topped) return null;
+    var latest = two[0].sets;
+    var assisted = latest.some(function (x) { return x.assist; });
+    var w = latest.reduce(function (m, x) { return Math.max(m, num(x.weight, 0)); }, 0);
+    var what = unit === 'sec' ? 'hold' : 'reps';
+    if (assisted) {
+      return { kind: 'assist', text: 'Top of the range twice running. Try a little less assistance next time.' };
+    }
+    if (w <= 0) {
+      return { kind: 'variation', text: 'Top of the range twice running. Add ' + what + ' or move to a harder variation.' };
+    }
+    var next = nextDumbbell(w);
+    if (!next) {
+      return { kind: 'reps', text: 'Top of the range twice running at your heaviest pair. Add reps (up to 20–25) or a harder variation.' };
+    }
+    return { kind: 'weight', next: next,
+      text: 'Top of the range twice running. Try the ' + next + ' lb pair — if it will not reach the bottom of the range, add reps at ' + w + ' lb instead.' };
   }
 
   function isEmptyEverywhere() {
@@ -2464,11 +2630,16 @@
   // labels are editable. The keys are not.
   // ============================================================
 
-  var HERO_DEFAULT = 'images_by_admin/palaestra/hero-house.jpg';
+  // 2026-12-13: Damian's own Gojo reference still, for PROJECT GOJO.
+  // The old staircase photograph is still on disk, and a stored heroUrl
+  // that is merely the OLD default reads as "the default" — houseModel
+  // writes every field on any edit, so an untouched hero was stored too.
+  var HERO_DEFAULT = 'images_by_admin/palaestra/gojo-hero.webp';
+  var HERO_RETIRED = ['images_by_admin/palaestra/hero-house.jpg'];
 
   var HOUSE_DEFAULTS = {
     heroUrl: HERO_DEFAULT,
-    footLine: 'Three real options, not one and two excuses',
+    footLine: 'Built one honest set at a time',
     // One scene per route, keyed by hash. The headline was three
     // separate lines in the old video hero because the words were
     // revealed one at a time; the house sets it as one string and
@@ -2568,8 +2739,10 @@
       // A URL is NOT stripped of its case or trimmed to a word: it is
       // either a path in this repo or something PhotoStore handed
       // back. Empty means "the one that ships".
-      heroUrl: str(h.heroUrl, 900) || HERO_DEFAULT,
-      footLine: houseText(h.footLine, HOUSE_DEFAULTS.footLine, 80),
+      heroUrl: (HERO_RETIRED.indexOf(h.heroUrl) === -1 && photoUrl(h.heroUrl, 900)) || HERO_DEFAULT,
+      // The old default line was about HIGH/MID/LOW, which this page no
+      // longer offers; stored unchanged, it falls back to the new one.
+      footLine: h.footLine === 'Three real options, not one and two excuses' ? HOUSE_DEFAULTS.footLine : houseText(h.footLine, HOUSE_DEFAULTS.footLine, 80),
       scenes: scenes,
       bands: bands,
       days: days,
@@ -2677,7 +2850,16 @@
     programResetDone: programResetDone,
     blocksOf: blocksOf,
     blockRest: blockRest,
-    PROGRAM_ROUTINES: PROGRAM_ROUTINES,
+    // PROJECT GOJO
+    GOJO_SOURCE: GOJO_SOURCE, programRoutines: programRoutines, gojo: gojo,
+    gojoDay: gojoDay, gojoTemplate: gojoTemplate, gojoCard: gojoCard, gojoResearch: gojoResearch,
+    getGojo: getGojo, setGojo: setGojo, hasGojoSettings: hasGojoSettings,
+    gojoWeek: gojoWeek, gojoPhase: gojoPhase, gojoCheckpoints: gojoCheckpoints,
+    nextCheckpoint: nextCheckpoint, plannedSets: plannedSets, blockLetter: blockLetter,
+    weekAdherence: weekAdherence, nextTrainingDay: nextTrainingDay,
+    lastComparable: lastComparable, recentComparable: recentComparable,
+    progressionHint: progressionHint, nextDumbbell: nextDumbbell, DUMBBELLS: DUMBBELLS,
+    photoUrl: photoUrl,
     ensureSeeded: ensureSeeded, seedAfterSyncAttempt: seedAfterSyncAttempt,
     orphanLiveSessions: orphanLiveSessions, sweepOrphanLiveSessions: sweepOrphanLiveSessions,
     orphanSweepDone: orphanSweepDone, setOrphanSweepDone: setOrphanSweepDone,
